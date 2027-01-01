@@ -112,7 +112,7 @@ function PersonChip({
         }
         onToggle();
       }}
-      className={`flex items-center px-2 py-1 rounded-full text-xs font-medium font-sans transition-all border select-none ${
+      className={`flex items-center px-2 py-1 rounded-full text-xs font-medium transition-all border select-none ${
         isAssigned
           ? "text-white border-transparent"
           : "text-stone-500 border-stone-300 bg-transparent"
@@ -263,7 +263,7 @@ function StripAvatar({
           {person.name.charAt(0).toUpperCase()}
         </div>
       </button>
-      <span className="text-[10px] font-receipt text-stone-300 mt-0.5">
+      <span className="text-[10px] text-stone-300 mt-0.5">
         ${total.toFixed(2)}
       </span>
     </div>
@@ -303,7 +303,7 @@ function ItemCard({
   return (
     <div
       ref={setNodeRef}
-      className={`rounded-lg px-3 py-2.5 transition-all font-receipt ${dimmed ? "opacity-35 saturate-50" : ""} ${
+      className={`rounded-lg px-3 py-2.5 transition-all ${dimmed ? "opacity-35 saturate-50" : ""} ${
         state === "unassigned"
           ? `border-[1.5px] border-dashed ${
               isOver ? "border-blue-400 bg-blue-50" : "border-amber-500 bg-amber-50"
@@ -317,12 +317,12 @@ function ItemCard({
       }
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="font-bold uppercase text-sm text-stone-800">
+        <span className="font-bold text-sm text-stone-800">
           {item.name}
         </span>
         <span className="text-sm text-stone-500">${item.price.toFixed(2)}</span>
         {state === "custom" && (
-          <span className="text-[10px] font-bold tracking-wider text-violet-700 border-[1.5px] border-violet-600 rounded px-1 -rotate-3">
+          <span className="text-[10px] font-bold text-violet-700 border-[1.5px] border-violet-600 rounded px-1 -rotate-3">
             CUSTOM
           </span>
         )}
@@ -524,7 +524,7 @@ export function DragDropSplitter({
                 exit={{ opacity: 0 }}
                 className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
               >
-                <span className="font-receipt font-bold text-green-400 border-4 border-green-400 rounded px-4 py-1 text-lg tracking-widest bg-stone-900/80">
+                <span className="font-bold text-green-400 border-4 border-green-400 rounded px-4 py-1 text-lg bg-stone-900/80">
                   ALL ASSIGNED ✓
                 </span>
               </motion.div>

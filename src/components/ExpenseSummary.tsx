@@ -6,18 +6,14 @@ import { Copy, Check } from "lucide-react";
 import { useState } from "react";
 import type { Person, ReceiptItem, Charge } from "@/types/meal";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
+import { formatCurrency } from "@/utils/meal/formatCurrency";
+import { formatNameList } from "@/utils/meal/personShare";
 
 interface ExpenseSummaryProps {
   items: ReceiptItem[];
   participants: Person[];
   charges: Charge[];
 }
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
 
 export function ExpenseSummary({
   items,
@@ -28,6 +24,10 @@ export function ExpenseSummary({
 
   const result = calculateSplit(items, charges, participants);
   const getPersonById = (id: string) => participants.find((p) => p.id === id);
+  const sharedWith = (itemId: string, personId: string) =>
+    (items.find((item) => item.id === itemId)?.assignedTo ?? [])
+      .filter((id) => id !== personId)
+      .flatMap((id) => getPersonById(id)?.name ?? []);
 
   const chargeTargetNote = (chargeId: string): string | null => {
     const charge = charges.find((c) => c.id === chargeId);
@@ -61,12 +61,8 @@ export function ExpenseSummary({
         const name = person?.name ?? calc.personId;
         const itemLines = calc.itemShares
           .map((share) => {
-            const annotation =
-              share.shareCount > 1
-                ? share.isCustom
-                  ? " (custom)"
-                  : ` (split ${share.shareCount} ways)`
-                : "";
+            const names = sharedWith(share.itemId, calc.personId);
+            const annotation = names.length > 0 ? ` (with ${formatNameList(names)})` : "";
             return `  • ${share.itemName}${annotation}: ${formatCurrency(share.amount)}`;
           })
           .join("\n");
@@ -95,7 +91,7 @@ export function ExpenseSummary({
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-stone-800 text-center">
+        <h3 className="text-sm font-bold text-stone-800 text-center">
           Split Summary
         </h3>
         <p className="text-xs text-stone-500 text-center">
@@ -105,10 +101,10 @@ export function ExpenseSummary({
 
       {/* Total Overview */}
       <div className="text-center space-y-1">
-        <div className="text-4xl font-bold text-stone-900 font-receipt">
+        <div className="text-4xl font-bold text-stone-900">
           {formatCurrency(result.grandTotal)}
         </div>
-        <p className="text-xs uppercase tracking-wider text-stone-500">
+        <p className="text-xs text-stone-500">
           split among {participants.length} people
         </p>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 pt-2 text-sm text-stone-600">
@@ -147,7 +143,7 @@ export function ExpenseSummary({
                     {person.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <h4 className="font-receipt uppercase font-bold text-stone-800">
+                    <h4 className="font-bold text-stone-800">
                       {person.name}
                     </h4>
                     <p className="text-xs text-stone-500">
@@ -156,7 +152,7 @@ export function ExpenseSummary({
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xl font-bold text-stone-900 font-receipt">
+                  <div className="text-xl font-bold text-stone-900">
                     {formatCurrency(calc.total)}
                   </div>
                   <div className="text-xs text-stone-500">
@@ -175,15 +171,13 @@ export function ExpenseSummary({
                 {calc.itemShares.map((share, shareIndex) => (
                   <div
                     key={`${share.itemId}-${shareIndex}`}
-                    className="flex items-center justify-between text-sm text-stone-700"
+                    className="flex items-start justify-between gap-3 text-sm text-stone-700"
                   >
                     <span>
                       {share.itemName}
-                      {share.shareCount > 1 && (
-                        <span className="text-stone-500 ml-1">
-                          {share.isCustom
-                            ? "(custom)"
-                            : `(split ${share.shareCount} ways)`}
+                      {sharedWith(share.itemId, calc.personId).length > 0 && (
+                        <span className="block text-stone-500">
+                          with {formatNameList(sharedWith(share.itemId, calc.personId))}
                         </span>
                       )}
                     </span>
@@ -210,7 +204,7 @@ export function ExpenseSummary({
               </div>
 
               <div className="flex justify-between font-bold text-stone-900 border-t-2 border-stone-800 pt-1 mt-2 text-sm">
-                <span className="uppercase">Total</span>
+                <span>Total</span>
                 <span>{formatCurrency(calc.total)}</span>
               </div>
             </motion.div>
@@ -236,13 +230,6 @@ export function ExpenseSummary({
             </>
           )}
         </Button>
-      </div>
-
-      {/* Receipt small print */}
-      <div className="text-center text-[11px] text-stone-400 font-receipt space-y-1 pt-2">
-        <div className="tracking-[0.3em] uppercase">* * * thank you * * *</div>
-        <div>settle up with Venmo, PayPal, or Zelle</div>
-        <div>round to the nearest dollar if everyone agrees</div>
       </div>
     </div>
   );

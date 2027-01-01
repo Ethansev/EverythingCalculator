@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { Space_Mono } from "next/font/google";
+import { Instrument_Sans } from "next/font/google";
 
-const receiptMono = Space_Mono({
-  weight: ["400", "700"],
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-receipt",
 });
@@ -40,5 +39,11 @@ export default function MealLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className={receiptMono.variable}>{children}</div>;
+  return (
+    <div
+      className={`${instrumentSans.variable} font-receipt min-h-screen bg-[radial-gradient(1100px_500px_at_50%_-10%,#2a2320,#171412)] bg-[#171412]`}
+    >
+      {children}
+    </div>
+  );
 }
