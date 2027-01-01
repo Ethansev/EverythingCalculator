@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "./components/ImageUpload";
@@ -9,6 +9,8 @@ import { DragDropSplitter } from "./components/DragDropSplitter";
 import { ParticipantManager } from "@/components/ParticipantManager";
 import { ExpenseSummary } from "@/components/ExpenseSummary";
 import { ReceiptSurface } from "./components/ReceiptSurface";
+import { CheckDetailsFields } from "./components/CheckDetailsFields";
+import { ShareLinks } from "./components/ShareLinks";
 import { Camera, Users, ListCheck, Calculator, Receipt } from "lucide-react";
 import Link from "next/link";
 import type { Person, ReceiptItem, Charge } from "@/types/meal";
@@ -18,6 +20,12 @@ import {
 } from "@/utils/meal/receiptScan";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
 import type { LucideIcon } from "lucide-react";
+import { toIsoDate } from "@/utils/meal/checkDate";
+import type { SharedCheck } from "@/utils/meal/checkLink";
+import { normalizeVenmoHandle } from "@/utils/meal/venmoLink";
+
+const DEFAULT_TITLE = "Dinner";
+const MAX_TITLE_LENGTH = 120;
 
 type MealFlowStep = "upload" | "participants" | "items" | "split" | "summary";
 
@@ -30,6 +38,24 @@ export default function MealExpensePage() {
   const [scannedTotal, setScannedTotal] = useState<number | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [startedFromScratch, setStartedFromScratch] = useState(false);
+  const [title, setTitle] = useState(DEFAULT_TITLE);
+  const [date, setDate] = useState<string | null>(() => toIsoDate(new Date()));
+  const [paidBy, setPaidBy] = useState<string | null>(null);
+  const [venmoHandle, setVenmoHandle] = useState("");
+  const sharedCheck = useMemo<SharedCheck>(
+    () => ({
+      title: title.trim().slice(0, MAX_TITLE_LENGTH) || DEFAULT_TITLE,
+      venmoHandle: normalizeVenmoHandle(venmoHandle),
+      data: {
+        people: participants,
+        items,
+        charges,
+        ...(date !== null ? { date } : {}),
+        ...(paidBy !== null ? { paidBy } : {}),
+      },
+    }),
+    [title, venmoHandle, participants, items, charges, date, paidBy]
+  );
   const steps: {
     id: MealFlowStep;
     title: string;
@@ -83,6 +109,11 @@ export default function MealExpensePage() {
     setItems(scannedItemsToReceiptItems(scan.items, () => crypto.randomUUID()));
     setCharges(scannedChargesToCharges(scan, () => crypto.randomUUID()));
     setScannedTotal(scan.total);
+    const { merchant } = scan;
+    if (merchant !== null) {
+      setTitle((current) => (current === DEFAULT_TITLE ? merchant : current));
+    }
+    if (scan.date !== null) setDate(scan.date);
   };
 
   const handleParticipantsChange = (next: Person[]) => {
@@ -105,6 +136,7 @@ export default function MealExpensePage() {
         return { ...charge, appliesTo: normalized };
       })
     );
+    setPaidBy((current) => (current !== null && validIds.has(current) ? current : null));
     setParticipants(next);
   };
 
@@ -168,17 +200,27 @@ export default function MealExpensePage() {
       )}
 
       {currentStep === "summary" && (
-        <ExpenseSummary
-          items={items}
-          participants={participants}
-          charges={charges}
-        />
+        <>
+          <CheckDetailsFields
+            title={title}
+            onTitleChange={setTitle}
+            date={date}
+            onDateChange={setDate}
+            participants={participants}
+            paidBy={paidBy}
+            onPaidByChange={setPaidBy}
+            venmoHandle={venmoHandle}
+            onVenmoHandleChange={setVenmoHandle}
+          />
+          <ExpenseSummary items={items} participants={participants} charges={charges} />
+          <ShareLinks check={sharedCheck} />
+        </>
       )}
     </>
   );
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(1100px_500px_at_50%_-10%,#2a2320,#171412)] bg-[#171412]">
+    <main>
       <div className="container mx-auto px-4 py-8">
         <div className="mb-6">
           <Link href="/">
@@ -189,7 +231,7 @@ export default function MealExpensePage() {
         </div>
 
         <div className="text-center mb-8">
-          <h1 className="font-receipt uppercase tracking-[0.2em] text-2xl sm:text-3xl font-bold text-stone-100 mb-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-stone-100 mb-2">
             Split the Check
           </h1>
           <p className="text-stone-400">
@@ -200,14 +242,14 @@ export default function MealExpensePage() {
         <div className="max-w-4xl mx-auto">
           {/* Progress Steps */}
           <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-start justify-between mb-4">
               {steps.map((step, index) => {
                 const StepIcon = step.icon;
                 const isActive = step.id === currentStep;
                 const isCompleted = index < currentStepIndex;
 
                 return (
-                  <div key={step.id} className="flex items-center">
+                  <div key={step.id} className="flex min-w-0 flex-1 items-start last:flex-none">
                     <div className="flex flex-col items-center">
                       <motion.button
                         type="button"
@@ -230,7 +272,7 @@ export default function MealExpensePage() {
                         <StepIcon className="w-6 h-6" />
                       </motion.button>
                       <span
-                        className={`text-xs mt-2 font-medium ${
+                        className={`text-xs mt-2 font-medium text-center ${
                           isActive ? "text-green-400" : "text-stone-500"
                         }`}
                       >
@@ -240,7 +282,7 @@ export default function MealExpensePage() {
 
                     {index < steps.length - 1 && (
                       <div
-                        className={`flex-1 h-1 mx-4 rounded ${
+                        className={`flex-1 h-1 mx-1 mt-[22px] sm:mx-4 rounded ${
                           isCompleted
                             ? "bg-green-600"
                             : "bg-stone-800"

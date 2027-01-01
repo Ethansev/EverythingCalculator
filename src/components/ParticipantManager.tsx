@@ -90,7 +90,7 @@ export function ParticipantManager({
                   {participant.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-receipt uppercase text-sm text-stone-800 truncate">
+                  <p className="text-sm text-stone-800 truncate">
                     {participant.name}
                   </p>
                 </div>

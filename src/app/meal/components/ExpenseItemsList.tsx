@@ -140,7 +140,7 @@ export function ExpenseItemsList({
       {mismatch && (
         <div className="flex items-start border-[1.5px] border-dashed border-amber-600 bg-amber-50 rounded p-3">
           <AlertTriangle className="w-5 h-5 text-amber-600 mr-2 mt-0.5 shrink-0" />
-          <p className="text-xs uppercase tracking-wide text-amber-800">
+          <p className="text-xs text-amber-800">
             The items and charges below add up to{" "}
             <strong>{formatCurrency(totals.grandTotal)}</strong>, but the receipt
             total reads <strong>{formatCurrency(scannedTotal)}</strong>. Check the
@@ -151,7 +151,7 @@ export function ExpenseItemsList({
 
       {/* Items */}
       <div className="text-center">
-        <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-stone-800 text-center">
+        <h3 className="text-sm font-bold text-stone-800 text-center">
           Review Items
         </h3>
         <p className="text-xs text-stone-500 text-center">
@@ -208,7 +208,7 @@ export function ExpenseItemsList({
               </div>
             ) : (
               <div className="flex items-center justify-between">
-                <h4 className="uppercase text-sm font-bold text-stone-800 flex-1">
+                <h4 className="text-sm font-bold text-stone-800 flex-1">
                   {item.name}
                 </h4>
                 <span className="text-sm font-bold text-stone-800 mr-2">
@@ -301,7 +301,7 @@ export function ExpenseItemsList({
       {/* Charges */}
       <div className="receipt-dashed pt-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-stone-600 flex items-center">
+          <h4 className="text-xs font-bold text-stone-600 flex items-center">
             <Receipt className="w-4 h-4 mr-2" />
             Tax, Tip & Other Charges
           </h4>
@@ -324,7 +324,7 @@ export function ExpenseItemsList({
         {charges.map((charge) => (
           <div key={charge.id}>
             <div className="flex items-center gap-3">
-              <span className="w-24 uppercase text-xs font-bold text-stone-700">
+              <span className="w-24 text-xs font-bold text-stone-700">
                 {charge.label}
               </span>
               <div className="flex rounded-lg overflow-hidden border border-stone-300">
@@ -386,7 +386,7 @@ export function ExpenseItemsList({
             </div>
             {editingWhoFor === charge.id && (
               <div className="flex flex-wrap items-center gap-2 mt-2 ml-2">
-                <span className="text-[10px] uppercase tracking-wider text-stone-400">
+                <span className="text-[10px] text-stone-400">
                   Who pays:
                 </span>
                 {participants.map((person) => {
@@ -428,21 +428,20 @@ export function ExpenseItemsList({
 
       {/* Totals footer */}
       <div className="receipt-dashed pt-3 space-y-1 text-sm">
-        <div className="text-center text-stone-400 text-xs tracking-[0.5em]">✂ · · · · · · · · ·</div>
         <div className="flex justify-between text-stone-600">
-          <span className="uppercase text-xs tracking-wider">
+          <span className="text-xs">
             Subtotal ({items.length} {items.length === 1 ? "item" : "items"})
           </span>
           <span>{formatCurrency(totals.subtotal)}</span>
         </div>
         {totals.charges.map((charge) => (
           <div key={charge.chargeId} className="flex justify-between text-stone-600">
-            <span className="uppercase text-xs tracking-wider">{charge.label}</span>
+            <span className="text-xs">{charge.label}</span>
             <span>{formatCurrency(charge.amount)}</span>
           </div>
         ))}
         <div className="flex justify-between font-bold text-stone-900 text-base pt-1 border-t-2 border-stone-800">
-          <span className="uppercase tracking-wider">Total</span>
+          <span>Total</span>
           <span>{formatCurrency(totals.grandTotal)}</span>
         </div>
       </div>
