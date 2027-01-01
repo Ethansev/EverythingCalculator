@@ -13,9 +13,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { useState, useRef, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Users } from "lucide-react";
 import type { Person, ReceiptItem, Charge } from "@/types/meal";
 import { allocateCents, calculateSplit } from "@/utils/meal/splitCalculations";
 
@@ -189,7 +187,7 @@ function ExactSplitEditor({
             onChange={(event) =>
               setDrafts({ ...drafts, [person.id]: event.target.value })
             }
-            className="w-24 px-2 py-1 border border-stone-300 rounded bg-white text-sm text-stone-900"
+            className="w-24 px-2 py-1 border border-stone-300 rounded bg-white text-base text-stone-900"
           />
         </div>
       ))}
@@ -354,14 +352,9 @@ function ItemCard({
           <button
             type="button"
             onClick={() => setIsEditingAmounts((open) => !open)}
-            className="text-sm text-blue-600 hover:underline"
+            className="text-xs text-stone-500 underline underline-offset-2"
           >
-            {hasValidExactSplits(item) ? "Edit custom amounts" : "Customize amounts"}
-            {hasValidExactSplits(item) && (
-              <span className="ml-2 text-xs bg-blue-100 px-1.5 py-0.5 rounded">
-                custom
-              </span>
-            )}
+            Custom amounts
           </button>
           {isEditingAmounts && (
             <ExactSplitEditor
@@ -385,33 +378,11 @@ export function DragDropSplitter({
 }: DragDropSplitterProps) {
   const [draggedPerson, setDraggedPerson] = useState<Person | null>(null);
   const [spotlightId, setSpotlightId] = useState<string | null>(null);
-  const [celebrate, setCelebrate] = useState(false);
-  const celebrateTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (celebrateTimer.current !== null) window.clearTimeout(celebrateTimer.current);
-    };
-  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor)
   );
-
-  const maybeCelebrate = (nextItems: ReceiptItem[]) => {
-    const wasComplete =
-      items.length > 0 && items.every((i) => i.assignedTo.length > 0);
-    const isComplete =
-      nextItems.length > 0 && nextItems.every((i) => i.assignedTo.length > 0);
-    if (!wasComplete && isComplete) {
-      setCelebrate(true);
-      if (celebrateTimer.current !== null) {
-        window.clearTimeout(celebrateTimer.current);
-      }
-      celebrateTimer.current = window.setTimeout(() => setCelebrate(false), 1400);
-    }
-  };
 
   const toggleAssignment = (itemId: string, personId: string) => {
     const next = items.map((item) => {
@@ -425,7 +396,6 @@ export function DragDropSplitter({
         exactSplits: undefined,
       };
     });
-    maybeCelebrate(next);
     onItemsChange(next);
   };
 
@@ -448,7 +418,6 @@ export function DragDropSplitter({
       assignedTo: participants.map((p) => p.id),
       exactSplits: undefined,
     }));
-    maybeCelebrate(next);
     onItemsChange(next);
   };
 
@@ -466,7 +435,6 @@ export function DragDropSplitter({
   const totalByPerson = new Map(
     split.perPerson.map((p) => [p.personId, p.total])
   );
-  const assignedCount = items.filter((i) => i.assignedTo.length > 0).length;
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
@@ -484,9 +452,6 @@ export function DragDropSplitter({
               />
             ))}
           </div>
-          <span className="text-xs text-stone-400 whitespace-nowrap ml-1">
-            {assignedCount} of {items.length} assigned
-          </span>
           {spotlightId !== null && (
             <button
               type="button"
@@ -500,36 +465,21 @@ export function DragDropSplitter({
             <Button
               variant="outline"
               size="sm"
-              className="border-stone-700 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white h-7 px-2 text-xs"
+              className="border-stone-700 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white h-9 px-3 text-sm"
               onClick={splitEqually}
             >
-              <Users className="w-3 h-3 mr-1" />
-              Split equally
+              Everyone
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="border-stone-700 bg-transparent text-stone-400 hover:bg-white/10 hover:text-white h-7 px-2 text-xs"
+              className="border-stone-700 bg-transparent text-stone-400 hover:bg-white/10 hover:text-white h-9 px-3 text-sm"
               onClick={clearAllAssignments}
             >
               Clear
             </Button>
           </div>
 
-          <AnimatePresence>
-            {celebrate && (
-              <motion.div
-                initial={{ opacity: 0, scale: 1.6, rotate: -14 }}
-                animate={{ opacity: 1, scale: 1, rotate: -8 }}
-                exit={{ opacity: 0 }}
-                className="absolute inset-0 flex items-center justify-center pointer-events-none z-20"
-              >
-                <span className="font-bold text-green-400 border-4 border-green-400 rounded px-4 py-1 text-lg bg-stone-900/80">
-                  ALL ASSIGNED ✓
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
 
         {/* Item cards */}

@@ -1,7 +1,6 @@
 import type { Person } from "@/types/meal";
 
-const labelClass =
-  "block text-xs text-stone-500 mb-1";
+const labelClass = "block text-xs text-stone-500 mb-1";
 const inputClass =
   "w-full border border-stone-300 bg-white text-stone-800 rounded px-3 py-2 text-base";
 
@@ -28,9 +27,9 @@ export function CheckDetailsFields({
 }) {
   const payerName = participants.find((p) => p.id === paidBy)?.name ?? null;
   return (
-    <div className="space-y-3 mb-4">
+    <div className="space-y-3">
       <div className="flex gap-3">
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           <label htmlFor="check-title" className={labelClass}>
             Restaurant
           </label>
@@ -57,7 +56,7 @@ export function CheckDetailsFields({
         </div>
       </div>
       <div>
-        <span className={labelClass}>Who paid the bill?</span>
+        <span className={labelClass}>Paid by</span>
         <div className="flex flex-wrap gap-2">
           {participants.map((person) => {
             const selected = paidBy === person.id;
@@ -67,10 +66,10 @@ export function CheckDetailsFields({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onPaidByChange(selected ? null : person.id)}
-                className={`px-3 py-2 rounded-full text-sm font-medium border transition-all ${
+                className={`rounded-full border px-3 py-2 text-sm font-medium transition-all ${
                   selected
-                    ? "text-white border-transparent"
-                    : "text-stone-600 border-stone-300 bg-white"
+                    ? "border-transparent text-white"
+                    : "border-stone-300 bg-white text-stone-600"
                 }`}
                 style={selected ? { backgroundColor: person.color } : undefined}
               >
@@ -80,21 +79,23 @@ export function CheckDetailsFields({
           })}
         </div>
       </div>
-      <div>
-        <label htmlFor="check-venmo" className={labelClass}>
-          {payerName === null ? "Payer's Venmo" : `${payerName}'s Venmo`} (optional)
-        </label>
-        <input
-          id="check-venmo"
-          type="text"
-          value={venmoHandle}
-          onChange={(e) => onVenmoHandleChange(e.target.value)}
-          className={inputClass}
-          placeholder="@handle"
-          autoCapitalize="none"
-          autoCorrect="off"
-        />
-      </div>
+      {payerName !== null && (
+        <div>
+          <label htmlFor="check-venmo" className={labelClass}>
+            {payerName}&apos;s Venmo
+          </label>
+          <input
+            id="check-venmo"
+            type="text"
+            value={venmoHandle}
+            onChange={(e) => onVenmoHandleChange(e.target.value)}
+            className={inputClass}
+            placeholder="@handle"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Plus, Edit3, Trash2, Receipt, AlertTriangle, X, Users } from "lucide-react";
+import { Plus, Edit3, Trash2, AlertTriangle, X, Users } from "lucide-react";
 import type { Charge, ChargeKind, Person, ReceiptItem } from "@/types/meal";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
 
@@ -141,24 +141,11 @@ export function ExpenseItemsList({
         <div className="flex items-start border-[1.5px] border-dashed border-amber-600 bg-amber-50 rounded p-3">
           <AlertTriangle className="w-5 h-5 text-amber-600 mr-2 mt-0.5 shrink-0" />
           <p className="text-xs text-amber-800">
-            The items and charges below add up to{" "}
-            <strong>{formatCurrency(totals.grandTotal)}</strong>, but the receipt
-            total reads <strong>{formatCurrency(scannedTotal)}</strong>. Check the
-            detected prices and charges before splitting.
+            These add up to <strong>{formatCurrency(totals.grandTotal)}</strong>, but the
+            receipt says <strong>{formatCurrency(scannedTotal)}</strong>.
           </p>
         </div>
       )}
-
-      {/* Items */}
-      <div className="text-center">
-        <h3 className="text-sm font-bold text-stone-800 text-center">
-          Review Items
-        </h3>
-        <p className="text-xs text-stone-500 text-center">
-          Add, edit, or remove items and charges before splitting
-        </p>
-        <div className="receipt-dashed mt-4" />
-      </div>
 
       <div className="space-y-3">
         {items.map((item, index) => (
@@ -293,7 +280,7 @@ export function ExpenseItemsList({
             className="w-full border-dashed border-2 border-stone-300 text-stone-500 hover:border-green-600 hover:text-green-700 h-12"
           >
             <Plus className="w-5 h-5 mr-2" />
-            Add Custom Item
+            Add item
           </Button>
         )}
       </div>
@@ -301,12 +288,9 @@ export function ExpenseItemsList({
       {/* Charges */}
       <div className="receipt-dashed pt-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-stone-600 flex items-center">
-            <Receipt className="w-4 h-4 mr-2" />
-            Tax, Tip & Other Charges
-          </h4>
+          <h3 className="text-sm font-semibold text-stone-800">Tax and tip</h3>
           <div className="flex items-center gap-1">
-            <span className="text-sm text-stone-500 mr-1">Tip:</span>
+            <span className="text-sm text-stone-500 mr-1">Tip</span>
             {TIP_PRESETS.map((percent) => (
               <Button key={percent} variant="outline" size="sm" onClick={() => setTipPercent(percent)} className="border-stone-300 text-stone-600 hover:bg-stone-100 h-7 px-2 text-xs">
                 {percent}%
@@ -315,23 +299,32 @@ export function ExpenseItemsList({
           </div>
         </div>
 
-        {charges.length === 0 && (
-          <p className="text-sm text-stone-500">
-            No charges yet — add tax, tip, gratuity, or a discount below.
-          </p>
-        )}
-
         {charges.map((charge) => (
           <div key={charge.id}>
             <div className="flex items-center gap-3">
-              <span className="w-24 text-xs font-bold text-stone-700">
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-800">
                 {charge.label}
               </span>
-              <div className="flex rounded-lg overflow-hidden border border-stone-300">
+              <span className="text-sm tabular-nums text-stone-600">
+                {formatCurrency(
+                  totals.charges.find((c) => c.chargeId === charge.id)?.amount ?? 0
+                )}
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove ${charge.label}`}
+                onClick={() => removeCharge(charge.id)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center text-stone-400 hover:text-red-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <div className="flex shrink-0 rounded-lg overflow-hidden border border-stone-300">
                 <button
                   type="button"
                   onClick={() => updateCharge(charge.id, { mode: "amount" })}
-                  className={`px-2 py-1 text-sm ${
+                  className={`px-3 py-1.5 text-sm ${
                     charge.mode === "amount"
                       ? "bg-green-100 text-green-800"
                       : "bg-white text-stone-400"
@@ -342,7 +335,7 @@ export function ExpenseItemsList({
                 <button
                   type="button"
                   onClick={() => updateCharge(charge.id, { mode: "percent" })}
-                  className={`px-2 py-1 text-sm ${
+                  className={`px-3 py-1.5 text-sm ${
                     charge.mode === "percent"
                       ? "bg-green-100 text-green-800"
                       : "bg-white text-stone-400"
@@ -359,7 +352,7 @@ export function ExpenseItemsList({
                 onChange={(event) =>
                   updateCharge(charge.id, { value: parseFloat(event.target.value) || 0 })
                 }
-                className="w-28 px-3 py-1 border border-stone-300 bg-white text-stone-800 rounded text-sm"
+                className="min-w-0 w-28 px-3 py-1 border border-stone-300 bg-white text-stone-800 rounded text-base"
               />
               <button
                 type="button"
@@ -375,14 +368,6 @@ export function ExpenseItemsList({
                 <Users className="w-3 h-3" />
                 {targetLabel(charge)}
               </button>
-              <span className="text-sm text-stone-500 flex-1">
-                {formatCurrency(
-                  totals.charges.find((c) => c.chargeId === charge.id)?.amount ?? 0
-                )}
-              </span>
-              <Button variant="ghost" size="sm" onClick={() => removeCharge(charge.id)}>
-                <X className="w-4 h-4" />
-              </Button>
             </div>
             {editingWhoFor === charge.id && (
               <div className="flex flex-wrap items-center gap-2 mt-2 ml-2">
@@ -408,9 +393,6 @@ export function ExpenseItemsList({
                     </button>
                   );
                 })}
-                <span className="text-[10px] text-stone-400">
-                  none selected = everyone
-                </span>
               </div>
             )}
           </div>
@@ -429,17 +411,9 @@ export function ExpenseItemsList({
       {/* Totals footer */}
       <div className="receipt-dashed pt-3 space-y-1 text-sm">
         <div className="flex justify-between text-stone-600">
-          <span className="text-xs">
-            Subtotal ({items.length} {items.length === 1 ? "item" : "items"})
-          </span>
+          <span>Subtotal</span>
           <span>{formatCurrency(totals.subtotal)}</span>
         </div>
-        {totals.charges.map((charge) => (
-          <div key={charge.chargeId} className="flex justify-between text-stone-600">
-            <span className="text-xs">{charge.label}</span>
-            <span>{formatCurrency(charge.amount)}</span>
-          </div>
-        ))}
         <div className="flex justify-between font-bold text-stone-900 text-base pt-1 border-t-2 border-stone-800">
           <span>Total</span>
           <span>{formatCurrency(totals.grandTotal)}</span>
