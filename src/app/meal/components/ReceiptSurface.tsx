@@ -6,6 +6,6 @@ export function ReceiptSurface({
   className?: string;
 }) {
   return (
-    <div className={`receipt-paper px-5 py-8 sm:px-10 my-3 ${className}`}>{children}</div>
+    <div className={`receipt-paper px-5 py-6 sm:px-8 mt-3 ${className}`}>{children}</div>
   );
 }

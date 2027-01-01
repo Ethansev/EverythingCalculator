@@ -14,7 +14,7 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
   const token = useCheckLinkToken(check);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const { title, data } = check;
-  const { perPerson } = calculateSplit(data.items, data.charges, data.people);
+  const { perPerson, grandTotal } = calculateSplit(data.items, data.charges, data.people);
   const payer = data.people.find((p) => p.id === data.paidBy) ?? null;
 
   const share = (key: string, text: string, query: string) => {
@@ -31,15 +31,11 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
   };
 
   return (
-    <div className="mt-6 border-t border-stone-200 pt-6">
-      <h3 className="text-base font-semibold text-stone-900">Send each person their share</h3>
-      <p className="text-sm text-stone-500">
-        Each link opens a page with what that person owes.
-      </p>
-      <ul className="mt-3 divide-y divide-stone-200 border-y border-stone-200">
+    <div>
+      <ul className="divide-y divide-stone-200 border-y border-stone-200">
         {data.people.map((person, index) => {
-          if (person.id === payer?.id) return null;
           const amount = perPerson.find((b) => b.personId === person.id)?.total ?? 0;
+          const isPayer = person.id === payer?.id;
           const text = personShareMessage({
             name: person.name,
             amount,
@@ -48,31 +44,43 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
             payerName: payer?.name ?? null,
           });
           return (
-            <li key={person.id} className="flex items-center gap-3 py-2">
-              <span className="min-w-0 flex-1 truncate text-stone-900">{person.name}</span>
+            <li key={person.id} className="flex min-h-14 items-center gap-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-stone-900">
+                {person.name}
+                {isPayer && <span className="text-stone-500"> paid</span>}
+              </span>
               <span className="font-semibold tabular-nums text-stone-900">
                 {formatCurrency(amount)}
               </span>
-              <Button
-                aria-label={`Send ${person.name} their share`}
-                disabled={token === null}
-                className="h-11 bg-green-600 px-4 text-white hover:bg-green-500"
-                onClick={() => share(person.id, text, `&p=${index + 1}`)}
-              >
-                {copiedKey === person.id ? (
-                  <CheckIcon className="h-4 w-4" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
+              {isPayer ? (
+                <span aria-hidden className="w-12" />
+              ) : (
+                <Button
+                  aria-label={`Send ${person.name} their share`}
+                  disabled={token === null}
+                  className="h-11 w-12 bg-green-600 p-0 text-white hover:bg-green-500"
+                  onClick={() => share(person.id, text, `&p=${index + 1}`)}
+                >
+                  {copiedKey === person.id ? (
+                    <CheckIcon className="h-4 w-4" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              )}
             </li>
           );
         })}
+        <li className="flex min-h-12 items-center gap-3 py-1.5 font-semibold text-stone-900">
+          <span className="flex-1">Total</span>
+          <span className="tabular-nums">{formatCurrency(grandTotal)}</span>
+          <span aria-hidden className="w-12" />
+        </li>
       </ul>
       <Button
         variant="outline"
         disabled={token === null}
-        className="mt-3 h-11 w-full border-stone-300 bg-transparent text-stone-700 hover:bg-stone-100 hover:text-stone-900"
+        className="mt-4 h-11 w-full border-stone-300 bg-transparent text-stone-700 hover:bg-stone-100 hover:text-stone-900"
         onClick={() => share("all", title, "")}
       >
         {copiedKey === "all" ? (
@@ -82,6 +90,16 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
         )}
         {copiedKey === "all" ? "Link copied" : "Share the whole check"}
       </Button>
+      {token !== null && (
+        <a
+          href={`${CHECK_PATH}?d=${token}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 block text-center text-sm text-stone-600 underline underline-offset-4"
+        >
+          See the full check
+        </a>
+      )}
     </div>
   );
 }

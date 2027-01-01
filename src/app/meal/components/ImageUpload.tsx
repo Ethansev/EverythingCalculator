@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
-import { Camera, Upload, X, Zap, CheckCircle, AlertTriangle, PencilLine } from "lucide-react";
+import { Camera, X, Zap, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { isRecord, parseScannedReceipt } from "@/utils/meal/receiptScan";
@@ -57,8 +57,7 @@ function ScanErrorNotice({
           onClick={onStartFromScratch}
           className="bg-green-600 hover:bg-green-500 text-white"
         >
-          <PencilLine className="w-4 h-4 mr-2" />
-          Enter items manually
+          Enter it by hand
         </Button>
       </div>
     </motion.div>
@@ -189,7 +188,7 @@ export function ImageUpload({
               <div className="inline-flex items-center px-6 py-3 rounded-full bg-stone-100 border border-stone-300 text-stone-700">
                 <Zap className="w-5 h-5 mr-2 animate-pulse" />
                 <span className="font-medium">
-                  Reading your receipt...
+                  Reading the receipt…
                 </span>
               </div>
             </motion.div>
@@ -205,8 +204,7 @@ export function ImageUpload({
                 <CheckCircle className="w-5 h-5 mr-2" />
                 <span className="font-medium">
                   Found {scanState.itemCount} item
-                  {scanState.itemCount === 1 ? "" : "s"} — you can review and edit
-                  everything in the next steps
+                  {scanState.itemCount === 1 ? "" : "s"}
                 </span>
               </div>
             </motion.div>
@@ -225,7 +223,7 @@ export function ImageUpload({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <AnimatePresence>
         {scanState.status === "error" && (
           <ScanErrorNotice
@@ -236,73 +234,54 @@ export function ImageUpload({
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Scan card */}
-        <div className="space-y-4">
-        <div
-          {...getRootProps()}
-          className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all h-full ${
-            isDragActive
-              ? "border-green-600 bg-green-50"
-              : "border-stone-300 hover:border-stone-500"
-          }`}
-        >
-          <input {...getInputProps()} />
-          <motion.div animate={{ y: isDragActive ? -10 : 0 }} transition={{ duration: 0.2 }}>
-            <Upload
-              className={`w-12 h-12 mx-auto mb-4 ${
-                isDragActive ? "text-green-600" : "text-stone-400"
-              }`}
-            />
-            <h3 className="text-lg font-semibold text-stone-800 mb-2">
-              {isDragActive ? "Drop your receipt here" : "Scan a receipt"}
-            </h3>
-            <p className="text-sm text-stone-500 mb-4">
-              Drag and drop a photo, or click to browse. Items, tax, and gratuity
-              are detected automatically — everything stays editable.
-            </p>
-            <Button
-              variant="outline"
-              onClick={(event) => {
-                event.stopPropagation();
-                cameraInputRef.current?.click();
-              }}
-              className="border-stone-300 text-stone-700 hover:bg-stone-100"
-            >
-              <Camera className="w-4 h-4 mr-2" />
-              Take Photo
-            </Button>
-          </motion.div>
+      <div
+        {...getRootProps()}
+        className={`rounded-lg border-2 border-dashed px-4 py-10 text-center transition-colors ${
+          isDragActive ? "border-green-600 bg-green-50" : "border-stone-300"
+        }`}
+      >
+        <input {...getInputProps()} />
+        <h2 className="text-lg font-semibold text-stone-800">
+          {isDragActive ? "Drop the photo" : "Scan a receipt"}
+        </h2>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button
+            onClick={(event) => {
+              event.stopPropagation();
+              cameraInputRef.current?.click();
+            }}
+            className="h-11 bg-green-600 px-5 text-white hover:bg-green-500"
+          >
+            <Camera className="mr-2 h-4 w-4" />
+            Take photo
+          </Button>
+          <Button
+            variant="outline"
+            className="h-11 border-stone-300 px-5 text-stone-700 hover:bg-stone-100"
+          >
+            Choose photo
+          </Button>
         </div>
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void scanFile(file);
-            event.target.value = "";
-          }}
-        />
       </div>
-
-      {/* Start-from-scratch card */}
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void scanFile(file);
+          event.target.value = "";
+        }}
+      />
       <button
         type="button"
         onClick={handleStartFromScratch}
-        className="border-2 border-dashed border-stone-300 rounded-lg p-8 text-center cursor-pointer transition-all hover:border-green-600"
+        className="block h-11 w-full text-center text-sm text-stone-600 underline underline-offset-4"
       >
-        <PencilLine className="w-12 h-12 mx-auto mb-4 text-stone-400" />
-        <h3 className="text-lg font-semibold text-stone-800 mb-2">
-          Start from scratch
-        </h3>
-        <p className="text-sm text-stone-500">
-          No receipt? Add people and type in items and charges yourself.
-        </p>
+        Enter it by hand
       </button>
-      </div>
     </div>
   );
 }
