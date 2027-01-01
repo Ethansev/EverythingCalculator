@@ -1,5 +1,6 @@
 import type { Charge, ChargeKind, ReceiptItem } from '@/types/meal'
 import { allocateCents } from './splitCalculations'
+import { isIsoDate } from './checkDate'
 
 export interface ScannedItem {
   name: string
@@ -14,7 +15,11 @@ export interface ScannedReceipt {
   gratuity: number | null
   discount: number | null
   total: number | null
+  merchant: string | null
+  date: string | null
 }
+
+const MAX_MERCHANT_LENGTH = 120
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -55,7 +60,12 @@ export function parseScannedReceipt(value: unknown): ScannedReceipt | null {
   ) {
     return null
   }
-  return { items, tax, tip, gratuity, discount, total }
+  const merchant =
+    typeof value.merchant === 'string' && value.merchant.trim() !== ''
+      ? value.merchant.trim().slice(0, MAX_MERCHANT_LENGTH)
+      : null
+  const date = isIsoDate(value.date) ? value.date : null
+  return { items, tax, tip, gratuity, discount, total, merchant, date }
 }
 
 /**

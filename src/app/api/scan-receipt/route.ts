@@ -25,7 +25,7 @@ function toAllowedMediaType(value: unknown): AllowedMediaType | null {
 const RECEIPT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['items', 'tax', 'tip', 'gratuity', 'discount', 'total'],
+  required: ['items', 'tax', 'tip', 'gratuity', 'discount', 'total', 'merchant', 'date'],
   properties: {
     items: {
       type: 'array',
@@ -66,6 +66,15 @@ const RECEIPT_SCHEMA = {
       anyOf: [{ type: 'number' }, { type: 'null' }],
       description: 'Printed grand total in dollars, or null when unreadable',
     },
+    merchant: {
+      anyOf: [{ type: 'string' }, { type: 'null' }],
+      description: 'Restaurant name as printed at the top of the receipt, or null when not printed',
+    },
+    date: {
+      anyOf: [{ type: 'string' }, { type: 'null' }],
+      description:
+        'Date printed on the receipt, written as YYYY-MM-DD, or null when not printed or unreadable',
+    },
   },
 }
 
@@ -76,6 +85,8 @@ const PROMPT = [
   'Do not include tax, tip, gratuity, service charges, or discounts as items —',
   'report those in their dedicated fields, in dollars, using null for anything',
   'not printed on the receipt. Report discounts as positive numbers.',
+  'Report the restaurant name and the printed date (as YYYY-MM-DD), or null for either',
+  'when it is not printed.',
 ].join(' ')
 
 const SCAN_FAILED = {

@@ -21,7 +21,22 @@ describe("parseScannedReceipt", () => {
   };
 
   it("accepts a valid payload", () => {
-    expect(parseScannedReceipt(valid)).toEqual(valid);
+    expect(parseScannedReceipt(valid)).toEqual({ ...valid, merchant: null, date: null });
+  });
+
+  it("keeps the printed restaurant name and date", () => {
+    const scan = parseScannedReceipt({ ...valid, merchant: "  Nobu Malibu ", date: "2026-12-31" });
+    expect(scan).toMatchObject({ merchant: "Nobu Malibu", date: "2026-12-31" });
+  });
+
+  it.each([
+    { name: "a blank restaurant name", extra: { merchant: "   " }, field: "merchant" as const },
+    { name: "a date that is not a calendar day", extra: { date: "2026-02-30" }, field: "date" as const },
+    { name: "a date in another format", extra: { date: "Dec 31" }, field: "date" as const },
+  ])("reads $name as not printed instead of failing the scan", ({ extra, field }) => {
+    const scan = parseScannedReceipt({ ...valid, ...extra });
+    expect(scan).not.toBeNull();
+    expect(scan?.[field]).toBeNull();
   });
 
   it("defaults invalid or missing quantity to 1 and trims names", () => {
@@ -41,6 +56,8 @@ describe("parseScannedReceipt", () => {
       gratuity: null,
       discount: null,
       total: null,
+      merchant: null,
+      date: null,
     });
   });
 
@@ -99,6 +116,8 @@ describe("scannedChargesToCharges", () => {
         gratuity: 0,
         discount: 3,
         total: null,
+        merchant: null,
+        date: null,
       },
       makeIdFactory()
     );
@@ -110,7 +129,16 @@ describe("scannedChargesToCharges", () => {
 
   it("stores negative scanned discounts as positive values", () => {
     const charges = scannedChargesToCharges(
-      { items: [], tax: null, tip: null, gratuity: null, discount: -3, total: null },
+      {
+        items: [],
+        tax: null,
+        tip: null,
+        gratuity: null,
+        discount: -3,
+        total: null,
+        merchant: null,
+        date: null,
+      },
       makeIdFactory()
     );
     expect(charges[0].value).toBe(3);

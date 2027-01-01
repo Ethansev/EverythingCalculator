@@ -1,0 +1,47 @@
+import { describe, it, expect } from "vitest";
+import { parseCheckData } from "./checkData";
+
+const valid = {
+  people: [{ id: "a", name: "Alice", color: "#3B82F6" }],
+  items: [{ id: "i1", name: "Salad", price: 12.5, assignedTo: ["a"] }],
+  charges: [{ id: "c1", kind: "tax", label: "Tax", mode: "amount", value: 1.05 }],
+};
+
+describe("parseCheckData", () => {
+  it("accepts a valid check body", () => {
+    expect(parseCheckData(valid)).toEqual(valid);
+  });
+
+  it("round-trips exact splits, targeted charges, the meal date and the payer", () => {
+    const withExtras = {
+      ...valid,
+      items: [{ ...valid.items[0], exactSplits: { a: 12.5 } }],
+      charges: [{ ...valid.charges[0], appliesTo: ["a"] }],
+      date: "2026-12-31",
+      paidBy: "a",
+    };
+    expect(parseCheckData(withExtras)).toEqual(withExtras);
+  });
+
+  it("drops fields it does not know", () => {
+    expect(parseCheckData({ ...valid, surprise: true })).toEqual(valid);
+  });
+
+  it.each([
+    { name: "something that is not an object", payload: 5 },
+    { name: "a body without people", payload: { items: [], charges: [] } },
+    { name: "a person without a color", payload: { ...valid, people: [{ id: "a", name: "A" }] } },
+    {
+      name: "an item priced with text",
+      payload: { ...valid, items: [{ id: "i", name: "x", price: "5", assignedTo: [] }] },
+    },
+    {
+      name: "a charge of an unknown kind",
+      payload: { ...valid, charges: [{ id: "c", kind: "service", label: "F", mode: "amount", value: 1 }] },
+    },
+    { name: "a date that is not a calendar day", payload: { ...valid, date: "2026-02-30" } },
+    { name: "a payer that is not an id", payload: { ...valid, paidBy: 7 } },
+  ])("rejects $name", ({ payload }) => {
+    expect(parseCheckData(payload)).toBeNull();
+  });
+});
