@@ -1,17 +1,12 @@
-import Link from "next/link";
 import { formatCheckDate } from "@/utils/meal/checkDate";
 import type { SharedCheck } from "@/utils/meal/checkWire";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
 import { buildPersonView, lineNote } from "@/utils/meal/personShare";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
+import type { CheckLinks } from "../checkLinks";
+import { WhoAreYou } from "./WhoAreYou";
 
-export function SharedReceipt({
-  check,
-  personHref,
-}: {
-  check: SharedCheck;
-  personHref: (personId: string) => string;
-}) {
+export function SharedReceipt({ check, links }: { check: SharedCheck; links: CheckLinks }) {
   const { title, data } = check;
   const result = calculateSplit(data.items, data.charges, data.people);
 
@@ -23,6 +18,11 @@ export function SharedReceipt({
           <p className="text-sm text-stone-500">{formatCheckDate(data.date)}</p>
         )}
 
+        <WhoAreYou
+          people={data.people.map(({ id, name }) => ({ id, name, href: links.person(id) }))}
+          rememberPath={links.rememberPath}
+        />
+
         <div className="mt-8 space-y-8">
           {data.people.map((person) => {
             const view = buildPersonView(data, person.id);
@@ -32,7 +32,7 @@ export function SharedReceipt({
               <section key={person.id}>
                 <div className="flex items-baseline justify-between gap-4">
                   <h2 className="text-base font-semibold text-stone-900">
-                    <Link href={personHref(person.id)}>{person.name}</Link>
+                    {person.name}
                     {view.role === "payer" && (
                       <span className="font-normal text-stone-500"> paid the bill</span>
                     )}

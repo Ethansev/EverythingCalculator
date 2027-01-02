@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPersonView, formatNameList, lineNote, personShareMessage } from "./personShare";
+import { buildPersonView, formatNameList, groupShareMessage, lineNote, personShareMessage } from "./personShare";
 import type { CheckData } from "./checkData";
 
 const check: CheckData = {
@@ -96,6 +96,28 @@ describe("personShareMessage", () => {
     },
   ])("$name", ({ input, expected }) => {
     expect(personShareMessage(input)).toBe(expected);
+  });
+});
+
+describe("groupShareMessage", () => {
+  it.each([
+    {
+      name: "names the place, day and payer",
+      input: { title: "Nobu", date: "2026-12-31", payerName: "Ethan" },
+      expected: "Nobu (Dec 31, 2026): tap your name to see what you owe Ethan.",
+    },
+    {
+      name: "drops the payer when unknown",
+      input: { title: "Nobu", date: "2026-12-31", payerName: null },
+      expected: "Nobu (Dec 31, 2026): tap your name to see what you owe.",
+    },
+    {
+      name: "drops the day when unknown",
+      input: { title: "Nobu", date: null, payerName: "Ethan" },
+      expected: "Nobu: tap your name to see what you owe Ethan.",
+    },
+  ])("$name", ({ input, expected }) => {
+    expect(groupShareMessage(input)).toBe(expected);
   });
 });
 

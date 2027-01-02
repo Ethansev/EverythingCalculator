@@ -38,14 +38,14 @@ export function checkMetadata({ check, personId }: Props): Metadata {
 export function CheckView({ check, personId, links }: Props & { links: CheckLinks }) {
   if (check === null) return <FadedReceipt />;
   const view = personId === null ? null : buildPersonView(check.data, personId);
-  if (view === null) return <SharedReceipt check={check} personHref={links.person} />;
+  if (view === null) return <SharedReceipt check={check} links={links} />;
   return (
     <PersonReceipt
       title={check.title}
       date={check.data.date ?? null}
       view={view}
       paymentMethods={check.paymentMethods}
-      fullCheckHref={links.whole}
+      fullCheckHref={links.full}
     />
   );
 }
