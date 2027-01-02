@@ -15,7 +15,8 @@ import {
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import type { Person, ReceiptItem, Charge } from "@/types/meal";
-import { allocateCents, calculateSplit } from "@/utils/meal/splitCalculations";
+import { itemLabel, quantityOf, tapPerson, unitsOf } from "@/utils/meal/itemUnits";
+import { calculateSplit, splitItemCents } from "@/utils/meal/splitCalculations";
 
 interface DragDropSplitterProps {
   items: ReceiptItem[];
@@ -25,29 +26,12 @@ interface DragDropSplitterProps {
 }
 
 function hasValidExactSplits(item: ReceiptItem): boolean {
-  const exact = item.exactSplits;
-  if (exact === undefined) return false;
-  const priceCents = Math.round(item.price * 100);
-  return (
-    Object.keys(exact).length === item.assignedTo.length &&
-    item.assignedTo.every((id) => typeof exact[id] === "number") &&
-    item.assignedTo.reduce((sum, id) => sum + Math.round(exact[id] * 100), 0) === priceCents
-  );
+  return splitItemCents(item, item.assignedTo).isCustom;
 }
 
 function itemShares(item: ReceiptItem): Map<string, number> {
-  const shares = new Map<string, number>();
-  if (item.assignedTo.length === 0) return shares;
-  const exact = item.exactSplits;
-  const priceCents = Math.round(item.price * 100);
-  const exactValid = hasValidExactSplits(item);
-  if (exactValid && exact !== undefined) {
-    for (const id of item.assignedTo) shares.set(id, exact[id]);
-  } else {
-    const cents = allocateCents(priceCents, item.assignedTo.map(() => 1));
-    item.assignedTo.forEach((id, index) => shares.set(id, cents[index] / 100));
-  }
-  return shares;
+  const { cents } = splitItemCents(item, item.assignedTo);
+  return new Map(item.assignedTo.map((id, index) => [id, cents[index] / 100]));
 }
 
 function useLongPress(onLongPress: () => void, ms = 500) {
@@ -83,6 +67,7 @@ function useLongPress(onLongPress: () => void, ms = 500) {
 function PersonChip({
   person,
   isAssigned,
+  units,
   share,
   onToggle,
   onOpenExact,
@@ -90,6 +75,7 @@ function PersonChip({
 }: {
   person: Person;
   isAssigned: boolean;
+  units: number | null;
   share: number | undefined;
   onToggle: () => void;
   onOpenExact: () => void;
@@ -118,6 +104,7 @@ function PersonChip({
       style={isAssigned ? { backgroundColor: person.color } : undefined}
     >
       {person.name}
+      {units !== null && <span className="ml-1 tabular-nums">×{units}</span>}
       {isAssigned && share !== undefined && (
         <span className="ml-1 opacity-90">${share.toFixed(2)}</span>
       )}
@@ -316,7 +303,7 @@ function ItemCard({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="font-bold text-sm text-stone-800">
-          {item.name}
+          {itemLabel(item)}
         </span>
         <span className="text-sm text-stone-500">${item.price.toFixed(2)}</span>
         {state === "custom" && (
@@ -336,6 +323,7 @@ function ItemCard({
                 key={person.id}
                 person={person}
                 isAssigned={isAssigned}
+                units={isAssigned && quantityOf(item) > 1 && state !== "custom" ? unitsOf(item, person.id) : null}
                 share={share}
                 onToggle={() => onToggle(person.id)}
                 onOpenExact={() => setIsEditingAmounts(true)}
@@ -385,18 +373,7 @@ export function DragDropSplitter({
   );
 
   const toggleAssignment = (itemId: string, personId: string) => {
-    const next = items.map((item) => {
-      if (item.id !== itemId) return item;
-      const isAssigned = item.assignedTo.includes(personId);
-      return {
-        ...item,
-        assignedTo: isAssigned
-          ? item.assignedTo.filter((id) => id !== personId)
-          : [...item.assignedTo, personId],
-        exactSplits: undefined,
-      };
-    });
-    onItemsChange(next);
+    onItemsChange(items.map((item) => (item.id === itemId ? tapPerson(item, personId) : item)));
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -417,6 +394,7 @@ export function DragDropSplitter({
       ...item,
       assignedTo: participants.map((p) => p.id),
       exactSplits: undefined,
+      units: undefined,
     }));
     onItemsChange(next);
   };
@@ -427,6 +405,7 @@ export function DragDropSplitter({
         ...item,
         assignedTo: [],
         exactSplits: undefined,
+        units: undefined,
       }))
     );
   };
@@ -496,7 +475,9 @@ export function DragDropSplitter({
               onSetExactSplits={(splits) =>
                 onItemsChange(
                   items.map((i) =>
-                    i.id === item.id ? { ...i, exactSplits: splits } : i
+                    i.id === item.id
+                      ? { ...i, exactSplits: splits, units: splits ? undefined : i.units }
+                      : i
                   )
                 )
               }

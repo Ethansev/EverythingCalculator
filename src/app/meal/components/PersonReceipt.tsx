@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatCheckDate } from "@/utils/meal/checkDate";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
-import { formatNameList } from "@/utils/meal/personShare";
+import { lineNote } from "@/utils/meal/personShare";
 import type { PersonView } from "@/utils/meal/personShare";
 import { venmoPayLink } from "@/utils/meal/venmoLink";
 import { useCopyFeedback } from "./useCopyFeedback";
@@ -69,10 +69,8 @@ export function PersonReceipt({
             >
               <div>
                 <p className="text-stone-900">{line.name}</p>
-                {line.sharedWith.length > 0 && (
-                  <p className="text-sm text-stone-500">
-                    with {formatNameList(line.sharedWith)}
-                  </p>
+                {lineNote(line) !== null && (
+                  <p className="text-sm text-stone-500">{lineNote(line)}</p>
                 )}
               </div>
               <span className="tabular-nums text-stone-900">

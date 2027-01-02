@@ -1,6 +1,7 @@
 import type { Charge, ChargeKind, ReceiptItem } from "@/types/meal";
 import { CHARGE_KINDS, combineScans } from "@/utils/meal/combineScans";
 import type { ChargeCents } from "@/utils/meal/combineScans";
+import { keepAssignees } from "@/utils/meal/itemUnits";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
 
 export type AppliedScan = {
@@ -78,9 +79,7 @@ function withoutPeople(state: CheckDraftState, personIds: string[]): CheckDraftS
     ...state,
     items: state.items.map((item) => {
       const kept = item.assignedTo.filter((id) => valid.has(id));
-      return kept.length === item.assignedTo.length
-        ? item
-        : { ...item, assignedTo: kept, exactSplits: undefined };
+      return kept.length === item.assignedTo.length ? item : keepAssignees(item, kept);
     }),
     charges: state.charges.map((charge) => {
       if (!charge.appliesTo) return charge;

@@ -293,3 +293,37 @@ describe("calculateSplit", () => {
     expect(Math.round(sumOfTotals * 100)).toBe(Math.round(result.grandTotal * 100));
   });
 });
+
+describe("calculateSplit with units", () => {
+  const beer = item({ id: "beer", name: "Beer", price: 21, quantity: 3, assignedTo: ["a", "b"] });
+
+  it.each([
+    {
+      name: "one unit each splits the line evenly",
+      line: beer,
+      amounts: [10.5, 10.5],
+      units: [1, 1],
+    },
+    {
+      name: "two units against one pays two thirds",
+      line: { ...beer, units: { a: 2 } },
+      amounts: [14, 7],
+      units: [2, 1],
+    },
+    {
+      name: "custom amounts win over units",
+      line: { ...beer, units: { a: 2 }, exactSplits: { a: 1, b: 20 } },
+      amounts: [1, 20],
+      units: [2, 1],
+    },
+  ])("$name", ({ line, amounts, units }) => {
+    const shares = calculateSplit([line], [], people).perPerson.flatMap((p) => p.itemShares);
+    expect(shares.map((share) => share.amount)).toEqual(amounts);
+    expect(shares.map((share) => share.units)).toEqual(units);
+  });
+
+  it("names the line with its quantity and the units handed out", () => {
+    const [share] = calculateSplit([{ ...beer, units: { a: 2 } }], [], people).perPerson[0].itemShares;
+    expect(share).toMatchObject({ itemName: "Beer ×3", units: 2, unitTotal: 3, isCustom: false });
+  });
+});

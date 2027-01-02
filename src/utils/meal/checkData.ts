@@ -1,5 +1,6 @@
 import type { Charge, Person, ReceiptItem } from "@/types/meal";
 import { isIsoDate } from "./checkDate";
+import { MAX_QUANTITY } from "./itemUnits";
 import { isRecord } from "./receiptScan";
 
 export type CheckData = {
@@ -15,6 +16,9 @@ export type CheckData = {
 const isFiniteNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 
+const isCount = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= MAX_QUANTITY;
+
 const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
 
@@ -29,7 +33,7 @@ function parsePerson(value: unknown): Person | null {
 
 function parseItem(value: unknown): ReceiptItem | null {
   if (!isRecord(value)) return null;
-  const { id, name, price, assignedTo, exactSplits } = value;
+  const { id, name, price, assignedTo, exactSplits, quantity, units } = value;
   if (typeof id !== "string" || typeof name !== "string") return null;
   if (!isFiniteNumber(price) || !isStringArray(assignedTo)) return null;
   const item: ReceiptItem = { id, name, price, assignedTo };
@@ -41,6 +45,19 @@ function parseItem(value: unknown): ReceiptItem | null {
       splits[key] = v;
     }
     item.exactSplits = splits;
+  }
+  if (quantity !== undefined) {
+    if (!isCount(quantity)) return null;
+    item.quantity = quantity;
+  }
+  if (units !== undefined) {
+    if (!isRecord(units)) return null;
+    const held: Record<string, number> = {};
+    for (const [key, v] of Object.entries(units)) {
+      if (!isCount(v)) return null;
+      held[key] = v;
+    }
+    item.units = held;
   }
   return item;
 }

@@ -10,6 +10,8 @@ export type PersonItemLine = {
   name: string;
   amount: number;
   sharedWith: string[];
+  /** Set when the line was split by uneven units: theirs, out of those handed out. */
+  units: { taken: number; of: number } | null;
 };
 
 type PersonViewBase = { person: Person; breakdown: PersonBreakdown; lines: PersonItemLine[] };
@@ -23,6 +25,14 @@ export function formatNameList(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
 }
 
+export function lineNote(line: PersonItemLine): string | null {
+  const parts = [
+    ...(line.units === null ? [] : [`${line.units.taken} of ${line.units.of}`]),
+    ...(line.sharedWith.length === 0 ? [] : [`with ${formatNameList(line.sharedWith)}`]),
+  ];
+  return parts.length === 0 ? null : parts.join(", ");
+}
+
 function itemLines(data: CheckData, breakdown: PersonBreakdown): PersonItemLine[] {
   const nameById = new Map(data.people.map((p) => [p.id, p.name]));
   return breakdown.itemShares.map((share) => {
@@ -30,7 +40,9 @@ function itemLines(data: CheckData, breakdown: PersonBreakdown): PersonItemLine[
     const sharedWith = (item?.assignedTo ?? [])
       .filter((id) => id !== breakdown.personId)
       .flatMap((id) => nameById.get(id) ?? []);
-    return { itemId: share.itemId, name: share.itemName, amount: share.amount, sharedWith };
+    const uneven = !share.isCustom && share.unitTotal !== share.shareCount;
+    const units = uneven ? { taken: share.units, of: share.unitTotal } : null;
+    return { itemId: share.itemId, name: share.itemName, amount: share.amount, sharedWith, units };
   });
 }
 

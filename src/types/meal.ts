@@ -13,6 +13,11 @@ export interface ReceiptItem {
   // guarantees keys === assignedTo and values sum to price; the engine
   // re-checks and falls back to an equal split if the invariant is broken.
   exactSplits?: Record<string, number>
+  // units on this receipt line; absent = 1
+  quantity?: number
+  // personId -> units of the line they took, for those with more than one.
+  // Weights the split when exactSplits is absent.
+  units?: Record<string, number>
 }
 
 export type ChargeKind = 'tax' | 'tip' | 'gratuity' | 'discount'

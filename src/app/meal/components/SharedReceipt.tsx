@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatCheckDate } from "@/utils/meal/checkDate";
 import type { SharedCheck } from "@/utils/meal/checkLink";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
-import { buildPersonView, formatNameList } from "@/utils/meal/personShare";
+import { buildPersonView, lineNote } from "@/utils/meal/personShare";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
 
 export function SharedReceipt({
@@ -49,11 +49,9 @@ export function SharedReceipt({
                     >
                       <div>
                         <p className="text-stone-900">{line.name}</p>
-                        {line.sharedWith.length > 0 && (
-                          <p className="text-stone-500">
-                            with {formatNameList(line.sharedWith)}
-                          </p>
-                        )}
+                        {lineNote(line) !== null && (
+                  <p className="text-stone-500">{lineNote(line)}</p>
+                )}
                       </div>
                       <span className="tabular-nums text-stone-900">
                         {formatCurrency(line.amount)}
