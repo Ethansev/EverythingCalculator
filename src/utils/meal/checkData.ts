@@ -11,7 +11,16 @@ export type CheckData = {
   date?: string;
   /** Person id of whoever paid the bill; the others owe them. */
   paidBy?: string;
+  /** A few words from whoever sends the check, shown to everyone on it. */
+  note?: string;
 };
+
+export const MAX_NOTE_LENGTH = 200;
+
+export function cleanNote(typed: string): string | undefined {
+  const note = typed.trim().slice(0, MAX_NOTE_LENGTH);
+  return note === "" ? undefined : note;
+}
 
 const isFiniteNumber = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
@@ -97,7 +106,11 @@ export function parseCheckData(value: unknown): CheckData | null {
   const charges = parseAll(value.charges, parseCharge);
   if (people === null || items === null || charges === null) return null;
   const result: CheckData = { people, items, charges };
-  const { date, paidBy } = value;
+  const { date, paidBy, note } = value;
+  if (note !== undefined) {
+    if (typeof note !== "string" || cleanNote(note) !== note) return null;
+    result.note = note;
+  }
   if (date !== undefined) {
     if (!isIsoDate(date)) return null;
     result.date = date;

@@ -21,6 +21,7 @@ export type DraftSnapshot = {
   title: string;
   date: string | null;
   paidBy: string | null;
+  note: string;
   venmoHandle: string;
   paySource: PaySource;
   /** Keys of the account's payment methods kept off this check. */
@@ -72,6 +73,8 @@ function parseDraft(value: unknown): DraftSnapshot | null {
     return null;
   }
   if (start !== "undecided" && start !== "scratch") return null;
+  const note = value.note ?? "";
+  if (typeof note !== "string") return null;
   const leftOff = value.leftOff ?? [];
   if (!Array.isArray(leftOff) || !leftOff.every((key): key is string => typeof key === "string")) return null;
   return {
@@ -82,6 +85,7 @@ function parseDraft(value: unknown): DraftSnapshot | null {
     title,
     date,
     paidBy,
+    note,
     venmoHandle,
     paySource,
     leftOff,

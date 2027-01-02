@@ -81,18 +81,23 @@ describe("personShareMessage", () => {
   it.each([
     {
       name: "names the payer, place and day",
-      input: { name: "Sam", amount: 23.4, title: "Nobu", date: "2026-12-31", payerName: "Ethan" },
+      input: { name: "Sam", amount: 23.4, title: "Nobu", date: "2026-12-31", payerName: "Ethan", note: null },
       expected: "Sam, you owe Ethan $23.40 for Nobu (Dec 31, 2026).",
     },
     {
       name: "drops the payer when unknown",
-      input: { name: "Sam", amount: 23.4, title: "Nobu", date: "2026-12-31", payerName: null },
+      input: { name: "Sam", amount: 23.4, title: "Nobu", date: "2026-12-31", payerName: null, note: null },
       expected: "Sam, you owe $23.40 for Nobu (Dec 31, 2026).",
     },
     {
       name: "drops the day when unknown",
-      input: { name: "Sam", amount: 23.4, title: "Nobu", date: null, payerName: "Ethan" },
+      input: { name: "Sam", amount: 23.4, title: "Nobu", date: null, payerName: "Ethan", note: null },
       expected: "Sam, you owe Ethan $23.40 for Nobu.",
+    },
+    {
+      name: "adds the payer's note after the amount",
+      input: { name: "Sam", amount: 23.4, title: "Nobu", date: null, payerName: "Ethan", note: "Thanks for coming!" },
+      expected: "Sam, you owe Ethan $23.40 for Nobu. Thanks for coming!",
     },
   ])("$name", ({ input, expected }) => {
     expect(personShareMessage(input)).toBe(expected);
@@ -103,18 +108,23 @@ describe("groupShareMessage", () => {
   it.each([
     {
       name: "names the place, day and payer",
-      input: { title: "Nobu", date: "2026-12-31", payerName: "Ethan" },
+      input: { title: "Nobu", date: "2026-12-31", payerName: "Ethan", note: null },
       expected: "Nobu (Dec 31, 2026): tap your name to see what you owe Ethan.",
     },
     {
       name: "drops the payer when unknown",
-      input: { title: "Nobu", date: "2026-12-31", payerName: null },
+      input: { title: "Nobu", date: "2026-12-31", payerName: null, note: null },
       expected: "Nobu (Dec 31, 2026): tap your name to see what you owe.",
     },
     {
       name: "drops the day when unknown",
-      input: { title: "Nobu", date: null, payerName: "Ethan" },
+      input: { title: "Nobu", date: null, payerName: "Ethan", note: null },
       expected: "Nobu: tap your name to see what you owe Ethan.",
+    },
+    {
+      name: "adds the payer's note at the end",
+      input: { title: "Nobu", date: null, payerName: "Ethan", note: "Thanks for coming!" },
+      expected: "Nobu: tap your name to see what you owe Ethan. Thanks for coming!",
     },
   ])("$name", ({ input, expected }) => {
     expect(groupShareMessage(input)).toBe(expected);

@@ -17,6 +17,7 @@ export function SharedReceipt({ check, links }: { check: SharedCheck; links: Che
         {data.date !== undefined && (
           <p className="text-sm text-stone-500">{formatCheckDate(data.date)}</p>
         )}
+        {data.note !== undefined && <p className="mt-3 text-base text-stone-700">{data.note}</p>}
 
         <WhoAreYou
           people={data.people.map(({ id, name }) => ({ id, name, href: links.person(id) }))}

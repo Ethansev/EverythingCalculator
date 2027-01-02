@@ -57,6 +57,7 @@ export function shortenIds(data: CheckData): CheckData {
     }),
   };
   if (data.date !== undefined) result.date = data.date;
+  if (data.note !== undefined) result.note = data.note;
   const payer = data.paidBy === undefined ? undefined : personIds.get(data.paidBy);
   if (payer !== undefined) result.paidBy = payer;
   return result;

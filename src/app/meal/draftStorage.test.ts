@@ -28,6 +28,7 @@ const draft: DraftSnapshot = {
   title: "Sample Diner",
   date: "2027-01-02",
   paidBy: "p1",
+  note: "Thanks for coming!",
   venmoHandle: "@sample-payer",
   paySource: "typed",
   leftOff: ["zelle:(555) 010-0199"],
@@ -50,9 +51,13 @@ describe("stored drafts", () => {
     expect(readStoredDraft(writeStoredDraft(unsaved, NOW), NOW)).toEqual(unsaved);
   });
 
-  it("reads a draft written before methods could be left off", () => {
-    const older = { ...draft, leftOff: undefined };
-    expect(readStoredDraft(JSON.stringify({ at: NOW, draft: older }), NOW)).toEqual({ ...draft, leftOff: [] });
+  it("reads a draft written before notes and left-off methods existed", () => {
+    const older = { ...draft, leftOff: undefined, note: undefined };
+    expect(readStoredDraft(JSON.stringify({ at: NOW, draft: older }), NOW)).toEqual({
+      ...draft,
+      leftOff: [],
+      note: "",
+    });
   });
 
   it.each([

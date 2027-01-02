@@ -50,6 +50,7 @@ export function ShareLinks({
             title,
             date: data.date ?? null,
             payerName: payer?.name ?? null,
+            note: data.note ?? null,
           });
           return (
             <li key={person.id} className="flex min-h-14 items-center gap-3 py-1.5">
@@ -104,7 +105,12 @@ export function ShareLinks({
           links &&
           share(
             "all",
-            groupShareMessage({ title, date: data.date ?? null, payerName: payer?.name ?? null }),
+            groupShareMessage({
+              title,
+              date: data.date ?? null,
+              payerName: payer?.name ?? null,
+              note: data.note ?? null,
+            }),
             links.group
           )
         }

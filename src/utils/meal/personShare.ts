@@ -94,15 +94,18 @@ export function buildPersonView(data: CheckData, personId: string): PersonView |
   return { role: "owes", person, breakdown, lines, payer };
 }
 
+const withNote = (message: string, note: string | null) => (note === null ? message : `${message} ${note}`);
+
 export function groupShareMessage(input: {
   title: string;
   date: string | null;
   payerName: string | null;
+  note: string | null;
 }): string {
-  const { title, date, payerName } = input;
+  const { title, date, payerName, note } = input;
   const when = date === null ? "" : ` (${formatCheckDate(date)})`;
   const owe = payerName === null ? "you owe" : `you owe ${payerName}`;
-  return `${title}${when}: tap your name to see what ${owe}.`;
+  return withNote(`${title}${when}: tap your name to see what ${owe}.`, note);
 }
 
 export function personShareMessage(input: {
@@ -111,9 +114,10 @@ export function personShareMessage(input: {
   title: string;
   date: string | null;
   payerName: string | null;
+  note: string | null;
 }): string {
-  const { name, amount, title, date, payerName } = input;
+  const { name, amount, title, date, payerName, note } = input;
   const owes = payerName === null ? "you owe" : `you owe ${payerName}`;
   const when = date === null ? "" : ` (${formatCheckDate(date)})`;
-  return `${name}, ${owes} ${formatCurrency(amount)} for ${title}${when}.`;
+  return withNote(`${name}, ${owes} ${formatCurrency(amount)} for ${title}${when}.`, note);
 }
