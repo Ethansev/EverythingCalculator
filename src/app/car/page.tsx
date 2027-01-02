@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
 import { Calculator, DollarSign, TrendingUp } from "lucide-react";
-import Link from "next/link";
 import type { LoanInputs, LoanResults } from "@/types/car";
 import { calculateLoan } from "@/utils/car/loanCalculations";
 import { LoanBreakdownChart } from "./components/LoanBreakdownChart";
@@ -51,14 +49,7 @@ export default function AutoLoanCalculatorPage() {
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-6">
-          <Link href="/">
-            <Button variant="ghost" size="sm">
-              ← Back to Home
-            </Button>
-          </Link>
-        </div>
+      <div className="container mx-auto px-4 pt-20 pb-8">
 
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
