@@ -90,12 +90,12 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
                   <span className="block text-sm tabular-nums text-stone-500">{formatPhone(friend.phone)}</span>
                 )}
               </span>
-              {friend.linked ? (
+              {friend.link.status === "linked" ? (
                 <span role="img" aria-label={`${friend.name} is linked`} title="Linked" className="px-2 text-green-700">
                   <Link2 aria-hidden className="h-5 w-5" />
                 </span>
               ) : (
-                <InviteFriend name={friend.name} token={friend.inviteToken} />
+                <InviteFriend name={friend.name} token={friend.link.inviteToken} />
               )}
               <form action={removeFriendAction}>
                 <input type="hidden" name="id" value={friend.id} />
@@ -115,7 +115,7 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
 
       {linkedOwners.length > 0 && (
         <>
-          <h2 className="mt-8 text-base font-semibold text-stone-900">Who can see how to pay you</h2>
+          <h2 className="mt-8 text-base font-semibold text-stone-900">Who can share how to pay you</h2>
           <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
             {linkedOwners.map((owner) => (
               <li key={owner.friendId} className="flex min-h-12 items-center gap-3 py-1">

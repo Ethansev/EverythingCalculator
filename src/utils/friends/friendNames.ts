@@ -7,13 +7,13 @@ export function cleanFriendName(raw: unknown): string | null {
   return name.length === 0 || name.length > MAX_NAME_LENGTH ? null : name;
 }
 
-const key = (name: string) => name.trim().toLowerCase();
+export const friendKey = (name: string) => name.trim().toLowerCase();
 
 export type Friend = { name: string; phone: string | null };
 
 export function friendsToOffer(friends: Friend[], namesOnCheck: string[]): Friend[] {
-  const taken = new Set(namesOnCheck.map(key));
-  return friends.filter((friend) => !taken.has(key(friend.name)));
+  const taken = new Set(namesOnCheck.map(friendKey));
+  return friends.filter((friend) => !taken.has(friendKey(friend.name)));
 }
 
 export function phonesByPerson(
@@ -22,7 +22,7 @@ export function phonesByPerson(
 ): Record<string, string> {
   const phones: Record<string, string> = {};
   for (const person of people) {
-    const phone = friends.find((friend) => key(friend.name) === key(person.name))?.phone ?? null;
+    const phone = friends.find((friend) => friendKey(friend.name) === friendKey(person.name))?.phone ?? null;
     if (phone !== null) phones[person.id] = phone;
   }
   return phones;

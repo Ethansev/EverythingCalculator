@@ -1,18 +1,30 @@
 import { useEffect, useState } from "react";
-import type { Friend } from "@/utils/friends/friendNames";
+import type { FriendLink, LinkableFriend } from "@/utils/friends/friendLink";
 import { isRecord } from "@/utils/meal/receiptScan";
 import { parsePaymentMethods } from "@/utils/payments/paymentMethods";
 import type { PaymentMethod } from "@/utils/payments/paymentMethods";
 
-export type Me = { firstName: string | null; paymentMethods: PaymentMethod[]; friends: Friend[] };
+export type Me = { firstName: string | null; paymentMethods: PaymentMethod[]; friends: LinkableFriend[] };
 
 export type MeState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; me: Me };
 
 const SIGNED_OUT: MeState = { status: "signedOut" };
 
-function parseFriend(value: unknown): Friend[] {
+function parseLink(value: unknown): FriendLink | null {
+  if (!isRecord(value)) return null;
+  if (value.status === "open" && typeof value.inviteToken === "string") {
+    return { status: "open", inviteToken: value.inviteToken };
+  }
+  if (value.status !== "linked") return null;
+  const methods = parsePaymentMethods(value.methods);
+  return methods === null ? null : { status: "linked", methods };
+}
+
+function parseFriend(value: unknown): LinkableFriend[] {
   if (!isRecord(value) || typeof value.name !== "string") return [];
-  return [{ name: value.name, phone: typeof value.phone === "string" ? value.phone : null }];
+  const link = parseLink(value.link);
+  if (link === null) return [];
+  return [{ name: value.name, phone: typeof value.phone === "string" ? value.phone : null, link }];
 }
 
 function parseMe(body: unknown): MeState {

@@ -143,7 +143,9 @@ export function CheckDetailsFields({
           />
           {payment.canSwitch ? (
             <button type="button" className={switchClass} onClick={() => onPaySourceChange("saved")}>
-              Use my saved payment methods
+              {payment.savedBelongsTo === "payer"
+                ? `Use ${payerName}'s saved payment methods`
+                : "Use my saved payment methods"}
             </button>
           ) : (
             savedMethodsPrompt !== null && (
