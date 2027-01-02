@@ -30,6 +30,7 @@ const draft: DraftSnapshot = {
   paidBy: "p1",
   venmoHandle: "@sample-payer",
   paySource: "typed",
+  leftOff: ["zelle:(555) 010-0199"],
   step: 4,
   furthestStep: 4,
   start: "scratch",
@@ -47,6 +48,11 @@ describe("stored drafts", () => {
   it("reads a draft that was never saved as a link", () => {
     const unsaved = { ...draft, saved: null, paidBy: null, date: null };
     expect(readStoredDraft(writeStoredDraft(unsaved, NOW), NOW)).toEqual(unsaved);
+  });
+
+  it("reads a draft written before methods could be left off", () => {
+    const older = { ...draft, leftOff: undefined };
+    expect(readStoredDraft(JSON.stringify({ at: NOW, draft: older }), NOW)).toEqual({ ...draft, leftOff: [] });
   });
 
   it.each([
