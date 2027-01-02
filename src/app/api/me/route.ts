@@ -1,6 +1,7 @@
 import { currentUser } from "@/auth";
 import { listFriends } from "@/db/friends";
 import { listPaymentMethods } from "@/db/paymentMethods";
+import { textingStatus } from "@/texts/twilioConfig";
 import { firstName } from "@/utils/payments/firstName";
 
 export async function GET() {
@@ -10,6 +11,7 @@ export async function GET() {
   return Response.json({
     firstName: firstName(user.name),
     paymentMethods: methods.map(({ kind, handle }) => ({ kind, handle })),
-    friends: friends.map(({ name, phone, link }) => ({ name, phone, link })),
+    friends: friends.map(({ name, phone, link, textConsent }) => ({ name, phone, link, textConsent })),
+    texting: textingStatus(user.email),
   });
 }

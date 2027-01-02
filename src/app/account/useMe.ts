@@ -3,8 +3,14 @@ import type { FriendLink, LinkableFriend } from "@/utils/friends/friendLink";
 import { isRecord } from "@/utils/meal/receiptScan";
 import { parsePaymentMethods } from "@/utils/payments/paymentMethods";
 import type { PaymentMethod } from "@/utils/payments/paymentMethods";
+import type { TextingStatus } from "@/texts/textingAccess";
 
-export type Me = { firstName: string | null; paymentMethods: PaymentMethod[]; friends: LinkableFriend[] };
+export type Me = {
+  firstName: string | null;
+  paymentMethods: PaymentMethod[];
+  friends: LinkableFriend[];
+  texting: TextingStatus;
+};
 
 export type MeState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; me: Me };
 
@@ -24,7 +30,8 @@ function parseFriend(value: unknown): LinkableFriend[] {
   if (!isRecord(value) || typeof value.name !== "string") return [];
   const link = parseLink(value.link);
   if (link === null) return [];
-  return [{ name: value.name, phone: typeof value.phone === "string" ? value.phone : null, link }];
+  const phone = typeof value.phone === "string" ? value.phone : null;
+  return [{ name: value.name, phone, link, textConsent: value.textConsent === true }];
 }
 
 function parseMe(body: unknown): MeState {
@@ -33,7 +40,8 @@ function parseMe(body: unknown): MeState {
   if (paymentMethods === null) return SIGNED_OUT;
   const firstName = typeof body.firstName === "string" ? body.firstName : null;
   const friends = Array.isArray(body.friends) ? body.friends.flatMap(parseFriend) : [];
-  return { status: "signedIn", me: { firstName, paymentMethods, friends } };
+  const texting = body.texting === "ready" || body.texting === "setup" ? body.texting : "off";
+  return { status: "signedIn", me: { firstName, paymentMethods, friends, texting } };
 }
 
 function loadMe(): Promise<MeState> {
