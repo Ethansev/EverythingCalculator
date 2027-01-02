@@ -12,15 +12,3 @@ export function linkedFriendMethods(payerName: string, friends: LinkableFriend[]
   const link = friends.find((friend) => friendKey(friend.name) === friendKey(payerName))?.link;
   return link?.status === "linked" ? link.methods : [];
 }
-
-export function invitesByPerson(
-  people: { id: string; name: string }[],
-  friends: LinkableFriend[]
-): Record<string, string> {
-  const invites: Record<string, string> = {};
-  for (const person of people) {
-    const link = friends.find((friend) => friendKey(friend.name) === friendKey(person.name))?.link;
-    if (link?.status === "open") invites[person.id] = link.inviteToken;
-  }
-  return invites;
-}
