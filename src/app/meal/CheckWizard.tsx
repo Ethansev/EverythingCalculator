@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { textableNames } from "@/utils/friends/friendLink";
 import type { LinkableFriend } from "@/utils/friends/friendLink";
 import { phonesByPerson } from "@/utils/friends/friendNames";
 import { useMe } from "../account/useMe";
@@ -86,6 +87,11 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
   );
   useEffect(() => saveDraft(snapshot), [snapshot]);
   const phones = useMemo(() => phonesByPerson(participants, friends), [participants, friends]);
+  const canText = account.status === "signedIn" && account.me.texting === "ready";
+  const textNames = useMemo(
+    () => (canText ? textableNames(participants, paidBy, friends) : []),
+    [canText, participants, paidBy, friends]
+  );
   const hasContent = participants.length > 0 || items.length > 0 || receipts.photos.length > 0;
   const currentStep = STEPS[stepIndex].id;
 
@@ -176,7 +182,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
             onTogglePaymentMethod={draft.togglePaymentMethod}
             savedMethodsPrompt={SAVED_METHODS_PROMPT[account.status]}
           />
-          <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} phones={phones} />
+          <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} phones={phones} textNames={textNames} />
         </div>
       )}
     </>

@@ -9,16 +9,20 @@ import { formatCurrency } from "@/utils/meal/formatCurrency";
 import { groupShareMessage, personShareMessage } from "@/utils/meal/personShare";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
 import type { SaveCheck } from "../checkSaver";
+import { TextFriends } from "./TextFriends";
 import { useCheckLinks } from "./useCheckLinks";
 
 export function ShareLinks({
   check,
   saveCheck,
   phones,
+  textNames,
 }: {
   check: SharedCheck;
   saveCheck: SaveCheck;
   phones: Record<string, string>;
+  /** Friends a texting service would reach; empty when this account cannot send texts. */
+  textNames: string[];
 }) {
   const links = useCheckLinks(check, saveCheck);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -122,6 +126,9 @@ export function ShareLinks({
         )}
         {copiedKey === "all" ? "Link copied" : "Send one link to everyone"}
       </Button>
+      {links !== null && links.savedId !== null && textNames.length > 0 && (
+        <TextFriends key={textNames.join("|")} checkId={links.savedId} friendNames={textNames} />
+      )}
       {links !== null && (
         <a
           href={links.full}

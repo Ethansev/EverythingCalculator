@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { currentUser, signIn, signOut } from "@/auth";
-import { removeFriend, saveFriend, unlinkFriend } from "@/db/friends";
+import { removeFriend, saveFriend, setTextConsent, unlinkFriend } from "@/db/friends";
 import { addPaymentMethod, removePaymentMethod } from "@/db/paymentMethods";
+import { textingStatus } from "@/texts/twilioConfig";
 import { MAX_FRIENDS, cleanFriendName } from "@/utils/friends/friendNames";
 import { parsePhone } from "@/utils/friends/phone";
 import { MAX_PAYMENT_METHODS, PAYMENT_KINDS, isPaymentKind, normalizePaymentMethod } from "@/utils/payments/paymentMethods";
@@ -75,5 +76,13 @@ export async function unlinkAction(form: FormData) {
   const friendId = form.get("friendId");
   if (user === null || typeof friendId !== "string") return;
   await unlinkFriend(user.id, friendId);
+  revalidatePath("/account");
+}
+
+export async function setTextConsentAction(form: FormData) {
+  const user = await currentUser();
+  const friendId = form.get("friendId");
+  if (user === null || typeof friendId !== "string" || textingStatus(user.email) === "off") return;
+  await setTextConsent(user.id, friendId, form.get("agreed") === "yes");
   revalidatePath("/account");
 }

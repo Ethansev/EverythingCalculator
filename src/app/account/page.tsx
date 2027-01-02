@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { currentUser, signInConfigured } from "@/auth";
 import { Button } from "@/components/ui/button";
-import { Link2 } from "lucide-react";
+import { Link2, Square, SquareCheck } from "lucide-react";
 import { listFriends, listLinkedOwners } from "@/db/friends";
 import { listPaymentMethods } from "@/db/paymentMethods";
+import { textingStatus } from "@/texts/twilioConfig";
 import { formatPhone } from "@/utils/friends/phone";
 import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import { AddFriend } from "./AddFriend";
@@ -12,6 +13,7 @@ import { InviteFriend } from "./InviteFriend";
 import {
   removeFriendAction,
   removePaymentMethodAction,
+  setTextConsentAction,
   signInWithGoogle,
   signOutOfAccount,
   unlinkAction,
@@ -49,6 +51,7 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
     listFriends(user.id),
     listLinkedOwners(user.id),
   ]);
+  const mayText = textingStatus(user.email) !== "off";
   return (
     <>
       <h1 className="text-lg font-semibold text-stone-900">{user.name ?? "Account"}</h1>
@@ -88,6 +91,28 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
                 <span className="block truncate text-stone-900">{friend.name}</span>
                 {friend.phone !== null && (
                   <span className="block text-sm tabular-nums text-stone-500">{formatPhone(friend.phone)}</span>
+                )}
+                {mayText && friend.phone !== null && (
+                  <form action={setTextConsentAction}>
+                    <input type="hidden" name="friendId" value={friend.id} />
+                    <input type="hidden" name="agreed" value={friend.textConsent ? "no" : "yes"} />
+                    <button
+                      type="submit"
+                      role="checkbox"
+                      aria-checked={friend.textConsent}
+                      aria-label={`${friend.name} agreed to texts`}
+                      className={`flex min-h-9 items-center gap-1.5 text-sm ${
+                        friend.textConsent ? "text-stone-900" : "text-stone-500"
+                      }`}
+                    >
+                      {friend.textConsent ? (
+                        <SquareCheck aria-hidden className="h-4 w-4 text-green-700" />
+                      ) : (
+                        <Square aria-hidden className="h-4 w-4" />
+                      )}
+                      Agreed to texts
+                    </button>
+                  </form>
                 )}
               </span>
               {friend.link.status === "linked" ? (

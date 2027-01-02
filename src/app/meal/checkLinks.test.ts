@@ -10,6 +10,7 @@ describe("check links", () => {
       full: "/c/k3x9p2m7?all=1",
       second: "/c/k3x9p2m7/2",
       rememberPath: "/c/k3x9p2m7",
+      savedId: "k3x9p2m7",
     },
     {
       name: "an unsaved check carries itself in the query and remembers nobody",
@@ -18,11 +19,13 @@ describe("check links", () => {
       full: "/meal/check?d=abc_123",
       second: "/meal/check?d=abc_123&p=2",
       rememberPath: null,
+      savedId: null,
     },
-  ])("$name", ({ links, group, full, second, rememberPath }) => {
+  ])("$name", ({ links, group, full, second, rememberPath, savedId }) => {
     expect(links.group).toBe(group);
     expect(links.full).toBe(full);
     expect(links.person("2")).toBe(second);
     expect(links.rememberPath).toBe(rememberPath);
+    expect(links.savedId).toBe(savedId);
   });
 });

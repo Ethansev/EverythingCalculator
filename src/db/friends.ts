@@ -17,12 +17,14 @@ export async function listFriends(userId: string): Promise<SavedFriend[]> {
       name: true,
       phone: true,
       inviteToken: true,
+      textConsentAt: true,
       linkedUser: {
         select: { paymentMethods: { orderBy: { createdAt: "asc" }, select: { kind: true, handle: true } } },
       },
     },
   });
-  return rows.map(({ inviteToken, linkedUser, ...friend }): SavedFriend => {
+  return rows.map(({ inviteToken, linkedUser, textConsentAt, ...rest }): SavedFriend => {
+    const friend = { ...rest, textConsent: textConsentAt !== null };
     if (linkedUser === null) return { ...friend, link: { status: "open", inviteToken } };
     const methods = linkedUser.paymentMethods.flatMap(({ kind, handle }) =>
       isPaymentKind(kind) ? [{ kind, handle }] : []
@@ -37,11 +39,14 @@ export type SaveFriendResult = "saved" | "full";
 export async function saveFriend(userId: string, friend: Friend): Promise<SaveFriendResult> {
   const existing = await db.friend.findFirst({
     where: { userId, name: { equals: friend.name, mode: "insensitive" } },
-    select: { id: true },
+    select: { id: true, phone: true },
   });
   if (existing !== null) {
-    if (friend.phone !== null) {
-      await db.friend.update({ where: { id: existing.id }, data: { phone: friend.phone } });
+    if (friend.phone !== null && friend.phone !== existing.phone) {
+      await db.friend.update({
+        where: { id: existing.id },
+        data: { phone: friend.phone, textConsentAt: null },
+      });
     }
     return "saved";
   }
@@ -93,4 +98,15 @@ export async function listLinkedOwners(userId: string): Promise<LinkedOwner[]> {
 
 export async function unlinkFriend(userId: string, friendId: string): Promise<void> {
   await db.friend.updateMany({ where: { id: friendId, linkedUserId: userId }, data: { linkedUserId: null } });
+}
+
+export async function setTextConsent(userId: string, friendId: string, agreed: boolean): Promise<void> {
+  await db.friend.updateMany({
+    where: { id: friendId, userId, phone: { not: null } },
+    data: { textConsentAt: agreed ? new Date() : null },
+  });
+}
+
+export async function clearTextConsent(friendId: string): Promise<void> {
+  await db.friend.updateMany({ where: { id: friendId }, data: { textConsentAt: null } });
 }
