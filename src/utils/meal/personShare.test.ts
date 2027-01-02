@@ -44,7 +44,7 @@ describe("buildPersonView", () => {
       },
       "s"
     );
-    expect(view?.lines).toEqual([
+    expect(view?.lines).toMatchObject([
       { itemId: "i1", name: "Ramen", amount: 18, sharedWith: [], units: null },
       { itemId: "i2", name: "Gyoza", amount: 4.5, sharedWith: ["Jo"], units: null },
       { itemId: "i3", name: "Edamame", amount: 2, sharedWith: ["Ethan", "Jo"], units: null },
@@ -134,6 +134,38 @@ describe("buildPersonView with units", () => {
     { name: "custom amounts say nothing about units", index: 2, units: null },
   ])("$name", ({ index, units }) => {
     expect(buildPersonView(beers, "s")?.lines[index].units).toEqual(units);
+  });
+
+  it.each([
+    {
+      name: "an uneven line lists each person's units and amount",
+      index: 0,
+      price: 21,
+      split: [
+        { name: "Sam", amount: 14, units: 2, isSelf: true },
+        { name: "Jo", amount: 7, units: 1, isSelf: false },
+      ],
+    },
+    {
+      name: "an even line lists amounts without units",
+      index: 1,
+      price: 3,
+      split: [
+        { name: "Sam", amount: 1.5, units: null, isSelf: true },
+        { name: "Jo", amount: 1.5, units: null, isSelf: false },
+      ],
+    },
+    {
+      name: "custom amounts are listed as entered",
+      index: 2,
+      price: 10,
+      split: [
+        { name: "Sam", amount: 4, units: null, isSelf: true },
+        { name: "Jo", amount: 6, units: null, isSelf: false },
+      ],
+    },
+  ])("$name", ({ index, price, split }) => {
+    expect(buildPersonView(beers, "s")?.lines[index]).toMatchObject({ price, split });
   });
 
   it("shows the quantity in the line name", () => {

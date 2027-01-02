@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCheckDate } from "@/utils/meal/checkDate";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
-import { lineNote } from "@/utils/meal/personShare";
 import type { PersonView } from "@/utils/meal/personShare";
 import { venmoPayLink } from "@/utils/meal/venmoLink";
 import { useCopyFeedback } from "./useCopyFeedback";
@@ -23,6 +24,7 @@ export function PersonReceipt({
   fullCheckHref: string;
 }) {
   const { copied, copy } = useCopyFeedback();
+  const [openLineId, setOpenLineId] = useState<string | null>(null);
   const { person, breakdown, lines } = view;
   const amount = view.role === "payer" ? view.owedByOthers : breakdown.total;
   const headline =
@@ -62,22 +64,61 @@ export function PersonReceipt({
         </div>
 
         <ul className="mt-8 divide-y divide-stone-200 border-y border-stone-200">
-          {lines.map((line, i) => (
-            <li
-              key={`${line.itemId}-${i}`}
-              className="flex items-baseline justify-between gap-4 py-2.5"
-            >
-              <div>
-                <p className="text-stone-900">{line.name}</p>
-                {lineNote(line) !== null && (
-                  <p className="text-sm text-stone-500">{lineNote(line)}</p>
+          {lines.map((line) => {
+            const isOpen = openLineId === line.itemId;
+            const row = (
+              <>
+                <span className="text-stone-900">
+                  {line.name}
+                  {line.split.length > 1 && (
+                    <ChevronDown
+                      aria-hidden
+                      className={`ml-1.5 inline h-4 w-4 text-stone-400 transition-transform ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  )}
+                </span>
+                <span className="tabular-nums text-stone-900">
+                  {formatCurrency(line.amount)}
+                </span>
+              </>
+            );
+            const rowClass = "flex w-full items-baseline justify-between gap-4 py-2.5 text-left";
+            return (
+              <li key={line.itemId}>
+                {line.split.length > 1 ? (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenLineId(isOpen ? null : line.itemId)}
+                    className={rowClass}
+                  >
+                    {row}
+                  </button>
+                ) : (
+                  <div className={rowClass}>{row}</div>
                 )}
-              </div>
-              <span className="tabular-nums text-stone-900">
-                {formatCurrency(line.amount)}
-              </span>
-            </li>
-          ))}
+                {isOpen && (
+                  <ul className="pb-3 text-sm text-stone-500">
+                    {line.split.map((share) => (
+                      <li key={share.name} className="flex justify-between gap-4 py-0.5">
+                        <span>
+                          {share.isSelf ? "You" : share.name}
+                          {share.units !== null && ` ×${share.units}`}
+                        </span>
+                        <span className="tabular-nums">{formatCurrency(share.amount)}</span>
+                      </li>
+                    ))}
+                    <li className="flex justify-between gap-4 py-0.5 text-stone-700">
+                      <span>Total</span>
+                      <span className="tabular-nums">{formatCurrency(line.price)}</span>
+                    </li>
+                  </ul>
+                )}
+              </li>
+            );
+          })}
           {charges.map((charge) => (
             <li
               key={charge.chargeId}
