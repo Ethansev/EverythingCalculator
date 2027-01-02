@@ -6,13 +6,18 @@ import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import { AddPaymentMethod } from "./AddPaymentMethod";
 import { removePaymentMethodAction, signInWithGoogle, signOutOfAccount } from "./actions";
 
-function SignedOut({ fromCheck }: { fromCheck: boolean }) {
+function SignedOut({ fromCheck, failed }: { fromCheck: boolean; failed: boolean }) {
   return (
     <>
       <h1 className="text-lg font-semibold text-stone-900">Account</h1>
       <p className="mt-2 text-base text-stone-600">
         Sign in to save how people can pay you, so every check you split already has it.
       </p>
+      {failed && (
+        <p role="alert" className="mt-4 text-sm text-red-700">
+          Sign-in didn&apos;t go through. Try again.
+        </p>
+      )}
       {signInConfigured() ? (
         <form action={signInWithGoogle}>
           {fromCheck && <input type="hidden" name="from" value="/meal" />}
@@ -68,15 +73,16 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
   );
 }
 
-type Props = { searchParams: Promise<{ from?: string | string[] }> };
+type Props = { searchParams: Promise<{ from?: string | string[]; error?: string | string[] }> };
 
 export default async function AccountPage({ searchParams }: Props) {
   const user = await currentUser();
-  const fromCheck = (await searchParams).from === "/meal";
+  const { from, error } = await searchParams;
+  const fromCheck = from === "/meal";
   return (
     <main className="mx-auto max-w-md px-4 py-10">
       <div className="receipt-paper px-6 py-8">
-        {user === null ? <SignedOut fromCheck={fromCheck} /> : <SignedIn user={user} />}
+        {user === null ? <SignedOut fromCheck={fromCheck} failed={error !== undefined} /> : <SignedIn user={user} />}
       </div>
       <Link
         href={fromCheck ? "/meal" : "/"}
