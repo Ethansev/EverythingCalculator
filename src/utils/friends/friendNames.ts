@@ -9,7 +9,21 @@ export function cleanFriendName(raw: unknown): string | null {
 
 const key = (name: string) => name.trim().toLowerCase();
 
-export function friendsToOffer(friends: string[], namesOnCheck: string[]): string[] {
+export type Friend = { name: string; phone: string | null };
+
+export function friendsToOffer(friends: Friend[], namesOnCheck: string[]): Friend[] {
   const taken = new Set(namesOnCheck.map(key));
-  return friends.filter((friend) => !taken.has(key(friend)));
+  return friends.filter((friend) => !taken.has(key(friend.name)));
+}
+
+export function phonesByPerson(
+  people: { id: string; name: string }[],
+  friends: Friend[]
+): Record<string, string> {
+  const phones: Record<string, string> = {};
+  for (const person of people) {
+    const phone = friends.find((friend) => key(friend.name) === key(person.name))?.phone ?? null;
+    if (phone !== null) phones[person.id] = phone;
+  }
+  return phones;
 }
