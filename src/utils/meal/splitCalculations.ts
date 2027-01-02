@@ -1,4 +1,5 @@
 import type { Person, ReceiptItem, Charge, ChargeKind } from '@/types/meal'
+import { itemLabel, unitsOf } from './itemUnits'
 
 export interface ItemShare {
   itemId: string
@@ -6,6 +7,8 @@ export interface ItemShare {
   amount: number
   isCustom: boolean
   shareCount: number
+  units: number
+  unitTotal: number
 }
 
 export interface ChargeShare {
@@ -76,6 +79,17 @@ function exactSplitCents(
   return cents
 }
 
+export function splitItemCents(
+  item: ReceiptItem,
+  assignees: string[]
+): { cents: number[]; isCustom: boolean } {
+  const priceCents = toCents(item.price)
+  const exact = exactSplitCents(item, assignees, priceCents)
+  if (exact) return { cents: exact, isCustom: true }
+  const weights = assignees.map((personId) => unitsOf(item, personId))
+  return { cents: allocateCents(priceCents, weights), isCustom: false }
+}
+
 export function calculateSplit(
   items: ReceiptItem[],
   charges: Charge[],
@@ -98,8 +112,8 @@ export function calculateSplit(
     subtotalCents += priceCents
     const assignees = item.assignedTo.filter((id) => known.has(id))
     if (assignees.length === 0) continue
-    const exact = exactSplitCents(item, assignees, priceCents)
-    const shares = exact ?? allocateCents(priceCents, assignees.map(() => 1))
+    const { cents: shares, isCustom } = splitItemCents(item, assignees)
+    const unitTotal = assignees.reduce((sum, personId) => sum + unitsOf(item, personId), 0)
     assignees.forEach((personId, index) => {
       subtotalCentsByPerson.set(
         personId,
@@ -107,10 +121,12 @@ export function calculateSplit(
       )
       itemSharesByPerson.get(personId)?.push({
         itemId: item.id,
-        itemName: item.name,
+        itemName: itemLabel(item),
         amount: toDollars(shares[index]),
-        isCustom: exact !== null,
+        isCustom,
         shareCount: assignees.length,
+        units: unitsOf(item, personId),
+        unitTotal,
       })
     })
   }

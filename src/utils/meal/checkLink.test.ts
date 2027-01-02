@@ -51,6 +51,30 @@ describe("shortenIds", () => {
     });
   });
 
+  it("renumbers the people holding units of a line", () => {
+    const short = shortenIds({
+      ...data,
+      items: [
+        {
+          id: "x",
+          name: "Beer",
+          price: 21,
+          quantity: 3,
+          assignedTo: ["1798800000001", "1798800000002"],
+          units: { "1798800000002": 2, gone: 2 },
+        },
+      ],
+    });
+    expect(short.items[0]).toEqual({
+      id: "1",
+      name: "Beer",
+      price: 21,
+      quantity: 3,
+      assignedTo: ["1", "2"],
+      units: { "2": 2 },
+    });
+  });
+
   it("drops references to people who are no longer on the check", () => {
     const short = shortenIds({
       ...data,

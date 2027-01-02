@@ -162,6 +162,7 @@ describe("checkDraftReducer", () => {
         items: [
           { ...item("shared", 10, ["a", "b"]), exactSplits: { a: 4, b: 6 } },
           item("solo", 5, ["a"]),
+          { ...item("beers", 21, ["a", "b", "c"]), quantity: 3, units: { a: 2, b: 2 } },
         ],
         charges: [
           { id: "t", kind: "tip", label: "Tip", mode: "amount", value: 3, appliesTo: ["a", "b"] },
@@ -172,6 +173,7 @@ describe("checkDraftReducer", () => {
     expect(state.items).toEqual([
       { ...item("shared", 10, ["a"]), exactSplits: undefined },
       item("solo", 5, ["a"]),
+      { ...item("beers", 21, ["a", "c"]), quantity: 3, units: { a: 2 }, exactSplits: undefined },
     ]);
     expect(state.charges.map((c) => c.appliesTo)).toEqual([["a"], undefined]);
   });

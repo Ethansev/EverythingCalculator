@@ -73,8 +73,9 @@ export function scannedItemsToReceiptItems(
 ): ReceiptItem[] {
   return items.map((item) => ({
     id: makeId(),
-    name: item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
+    name: item.name,
     price: item.price,
+    ...(item.quantity > 1 ? { quantity: item.quantity } : {}),
     assignedTo: [],
   }))
 }

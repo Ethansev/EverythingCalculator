@@ -21,18 +21,25 @@ const VENMO_HANDLE = /^[A-Za-z0-9_-]{1,60}$/;
 export function shortenIds(data: CheckData): CheckData {
   const personIds = new Map(data.people.map((p, index) => [p.id, String(index + 1)]));
   const short = (ids: string[]) => ids.flatMap((id) => personIds.get(id) ?? []);
+  const shortKeys = (byPerson: Record<string, number>) => {
+    const renumbered: Record<string, number> = {};
+    for (const [id, value] of Object.entries(byPerson)) {
+      const shortId = personIds.get(id);
+      if (shortId !== undefined) renumbered[shortId] = value;
+    }
+    return renumbered;
+  };
   const result: CheckData = {
     people: data.people.map((p) => ({ ...p, id: personIds.get(p.id) ?? p.id })),
     items: data.items.map((item, index) => {
-      const { exactSplits, ...rest } = item;
-      const renumbered = { ...rest, id: String(index + 1), assignedTo: short(item.assignedTo) };
-      if (exactSplits === undefined) return renumbered;
-      const splits: Record<string, number> = {};
-      for (const [id, amount] of Object.entries(exactSplits)) {
-        const shortId = personIds.get(id);
-        if (shortId !== undefined) splits[shortId] = amount;
-      }
-      return { ...renumbered, exactSplits: splits };
+      const { exactSplits, units, ...rest } = item;
+      return {
+        ...rest,
+        id: String(index + 1),
+        assignedTo: short(item.assignedTo),
+        ...(exactSplits === undefined ? {} : { exactSplits: shortKeys(exactSplits) }),
+        ...(units === undefined ? {} : { units: shortKeys(units) }),
+      };
     }),
     charges: data.charges.map((charge, index) => {
       const { appliesTo, ...rest } = charge;

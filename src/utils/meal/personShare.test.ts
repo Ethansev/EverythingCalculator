@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPersonView, formatNameList, personShareMessage } from "./personShare";
+import { buildPersonView, formatNameList, lineNote, personShareMessage } from "./personShare";
 import type { CheckData } from "./checkData";
 
 const check: CheckData = {
@@ -45,9 +45,9 @@ describe("buildPersonView", () => {
       "s"
     );
     expect(view?.lines).toEqual([
-      { itemId: "i1", name: "Ramen", amount: 18, sharedWith: [] },
-      { itemId: "i2", name: "Gyoza", amount: 4.5, sharedWith: ["Jo"] },
-      { itemId: "i3", name: "Edamame", amount: 2, sharedWith: ["Ethan", "Jo"] },
+      { itemId: "i1", name: "Ramen", amount: 18, sharedWith: [], units: null },
+      { itemId: "i2", name: "Gyoza", amount: 4.5, sharedWith: ["Jo"], units: null },
+      { itemId: "i3", name: "Edamame", amount: 2, sharedWith: ["Ethan", "Jo"], units: null },
     ]);
   });
 
@@ -107,5 +107,57 @@ describe("formatNameList", () => {
     { name: "nobody", names: [], expected: "" },
   ])("$name", ({ names, expected }) => {
     expect(formatNameList(names)).toBe(expected);
+  });
+});
+
+describe("buildPersonView with units", () => {
+  const beers: CheckData = {
+    ...check,
+    items: [
+      { id: "i1", name: "Beer", price: 21, quantity: 3, assignedTo: ["s", "j"], units: { s: 2 } },
+      { id: "i2", name: "Tea", price: 3, quantity: 3, assignedTo: ["s", "j"] },
+      {
+        id: "i3",
+        name: "Wings",
+        price: 10,
+        quantity: 2,
+        assignedTo: ["s", "j"],
+        units: { s: 2 },
+        exactSplits: { s: 4, j: 6 },
+      },
+    ],
+  };
+
+  it.each([
+    { name: "uneven units say how many of the line are theirs", index: 0, units: { taken: 2, of: 3 } },
+    { name: "an even split says nothing about units", index: 1, units: null },
+    { name: "custom amounts say nothing about units", index: 2, units: null },
+  ])("$name", ({ index, units }) => {
+    expect(buildPersonView(beers, "s")?.lines[index].units).toEqual(units);
+  });
+
+  it("shows the quantity in the line name", () => {
+    expect(buildPersonView(beers, "s")?.lines.map((line) => line.name)).toEqual([
+      "Beer ×3",
+      "Tea ×3",
+      "Wings ×2",
+    ]);
+  });
+});
+
+describe("lineNote", () => {
+  const line = { itemId: "i", name: "Beer ×3", amount: 14 };
+
+  it.each([
+    { name: "a line of their own needs no note", sharedWith: [], units: null, expected: null },
+    { name: "a shared line names the others", sharedWith: ["Jo"], units: null, expected: "with Jo" },
+    {
+      name: "uneven units come before the names",
+      sharedWith: ["Jo"],
+      units: { taken: 2, of: 3 },
+      expected: "2 of 3, with Jo",
+    },
+  ])("$name", ({ sharedWith, units, expected }) => {
+    expect(lineNote({ ...line, sharedWith, units })).toBe(expected);
   });
 });

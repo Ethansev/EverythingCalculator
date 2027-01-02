@@ -23,6 +23,14 @@ describe("parseCheckData", () => {
     expect(parseCheckData(withExtras)).toEqual(withExtras);
   });
 
+  it("round-trips a line's quantity and the units each person holds", () => {
+    const withUnits = {
+      ...valid,
+      items: [{ ...valid.items[0], quantity: 3, units: { a: 2 } }],
+    };
+    expect(parseCheckData(withUnits)).toEqual(withUnits);
+  });
+
   it("drops fields it does not know", () => {
     expect(parseCheckData({ ...valid, surprise: true })).toEqual(valid);
   });
@@ -38,6 +46,18 @@ describe("parseCheckData", () => {
     {
       name: "a charge of an unknown kind",
       payload: { ...valid, charges: [{ id: "c", kind: "service", label: "F", mode: "amount", value: 1 }] },
+    },
+    {
+      name: "a quantity that is not a whole number",
+      payload: { ...valid, items: [{ ...valid.items[0], quantity: 1.5 }] },
+    },
+    {
+      name: "a quantity past the limit",
+      payload: { ...valid, items: [{ ...valid.items[0], quantity: 51 }] },
+    },
+    {
+      name: "units that are not whole numbers of one or more",
+      payload: { ...valid, items: [{ ...valid.items[0], quantity: 3, units: { a: 0 } }] },
     },
     { name: "a date that is not a calendar day", payload: { ...valid, date: "2026-02-30" } },
     { name: "a payer that is not an id", payload: { ...valid, paidBy: 7 } },

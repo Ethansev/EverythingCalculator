@@ -82,7 +82,7 @@ describe("scannedItemsToReceiptItems", () => {
     {
       name: "several units stay one line at the line price",
       scanned: { name: "Black Tea", price: 2.99, quantity: 3 },
-      expected: { id: "id-1", name: "Black Tea ×3", price: 2.99, assignedTo: [] },
+      expected: { id: "id-1", name: "Black Tea", price: 2.99, quantity: 3, assignedTo: [] },
     },
   ])("$name", ({ scanned, expected }) => {
     expect(scannedItemsToReceiptItems([scanned], makeIdFactory())).toEqual([expected]);

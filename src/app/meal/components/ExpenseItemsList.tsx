@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Plus, Edit3, Trash2, AlertTriangle, X, Users } from "lucide-react";
 import type { Charge, ChargeKind, Person, ReceiptItem } from "@/types/meal";
+import { MAX_QUANTITY, itemLabel, quantityOf, withQuantity } from "@/utils/meal/itemUnits";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
 
 interface ExpenseItemsListProps {
@@ -158,15 +159,37 @@ export function ExpenseItemsList({
           >
             {editingItem === item.id ? (
               <div className="space-y-3">
-                <input
-                  type="text"
-                  value={item.name}
-                  onChange={(e) =>
-                    updateItem(item.id, { name: e.target.value })
-                  }
-                  className="w-full px-3 py-2 border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Item name"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={item.name}
+                    onChange={(e) =>
+                      updateItem(item.id, { name: e.target.value })
+                    }
+                    className="min-w-0 flex-1 px-3 py-2 border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Item name"
+                  />
+                  <span className="text-stone-500">×</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max={MAX_QUANTITY}
+                    aria-label="Quantity"
+                    value={quantityOf(item)}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) =>
+                      onItemsChange(
+                        items.map((other) =>
+                          other.id === item.id
+                            ? withQuantity(other, parseInt(e.target.value, 10) || 1)
+                            : other
+                        )
+                      )
+                    }
+                    className="w-16 px-2 py-2 text-center border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
                 <div className="flex items-center space-x-2">
                   <input
                     type="number"
@@ -178,7 +201,7 @@ export function ExpenseItemsList({
                         price: Math.max(0, parseFloat(e.target.value) || 0),
                       })
                     }
-                    className="flex-1 px-3 py-2 border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="min-w-0 flex-1 px-3 py-2 border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="0.00"
                   />
                   <Button size="sm" onClick={() => setEditingItem(null)} type="button">
@@ -196,7 +219,7 @@ export function ExpenseItemsList({
             ) : (
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-stone-800 flex-1">
-                  {item.name}
+                  {itemLabel(item)}
                 </h4>
                 <span className="text-sm font-bold text-stone-800 mr-2">
                   {formatCurrency(item.price)}
@@ -206,6 +229,7 @@ export function ExpenseItemsList({
                     variant="ghost"
                     size="sm"
                     onClick={() => setEditingItem(item.id)}
+                    aria-label={`Edit ${item.name}`}
                     className="text-stone-400 hover:text-stone-700 h-7 w-7 p-0"
                   >
                     <Edit3 className="w-4 h-4" />
@@ -214,6 +238,7 @@ export function ExpenseItemsList({
                     variant="ghost"
                     size="sm"
                     onClick={() => deleteItem(item.id)}
+                    aria-label={`Delete ${item.name}`}
                     className="text-stone-400 hover:text-stone-700 h-7 w-7 p-0"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -250,7 +275,7 @@ export function ExpenseItemsList({
                   onChange={(e) =>
                     setNewItem({ ...newItem, price: e.target.value })
                   }
-                  className="flex-1 px-3 py-2 border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="min-w-0 flex-1 px-3 py-2 border border-stone-300 bg-white text-stone-800 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="0.00"
                 />
                 <Button
