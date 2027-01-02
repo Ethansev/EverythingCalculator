@@ -15,12 +15,10 @@ export function ShareLinks({
   check,
   saveCheck,
   phones,
-  invites,
 }: {
   check: SharedCheck;
   saveCheck: SaveCheck;
   phones: Record<string, string>;
-  invites: Record<string, string>;
 }) {
   const links = useCheckLinks(check, saveCheck);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -69,7 +67,7 @@ export function ShareLinks({
                 <a
                   href={smsLink(
                     phones[person.id],
-                    `${text} ${window.location.origin}${links.person(String(index + 1), invites[person.id])}`
+                    `${text} ${window.location.origin}${links.person(String(index + 1))}`
                   )}
                   aria-label={`Text ${person.name} their share`}
                   className="flex h-11 w-12 items-center justify-center rounded-md bg-green-600 text-white hover:bg-green-500"
@@ -82,7 +80,7 @@ export function ShareLinks({
                   disabled={links === null}
                   variant="outline"
                   className="h-11 w-12 border-stone-300 bg-transparent p-0 text-stone-700 hover:bg-stone-100 hover:text-stone-900"
-                  onClick={() => links && share(person.id, text, links.person(String(index + 1), invites[person.id]))}
+                  onClick={() => links && share(person.id, text, links.person(String(index + 1)))}
                 >
                   {copiedKey === person.id ? (
                     <CheckIcon className="h-4 w-4" />

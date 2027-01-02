@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invitesByPerson, linkedFriendMethods } from "./friendLink";
+import { linkedFriendMethods } from "./friendLink";
 import type { LinkableFriend } from "./friendLink";
 
 const venmo = { kind: "venmo" as const, handle: "jo-friend" };
@@ -15,16 +15,5 @@ describe("linkedFriendMethods", () => {
     { name: "someone off the friends list has none", payerName: "Sam", expected: [] },
   ])("$name", ({ payerName, expected }) => {
     expect(linkedFriendMethods(payerName, friends)).toEqual(expected);
-  });
-});
-
-describe("invitesByPerson", () => {
-  it("gives the invite of each person who is a friend still to link", () => {
-    const people = [
-      { id: "p1", name: "Jo" },
-      { id: "p2", name: "aya" },
-      { id: "p3", name: "Sam" },
-    ];
-    expect(invitesByPerson(people, friends)).toEqual({ p2: "abcdefgh23456789" });
   });
 });

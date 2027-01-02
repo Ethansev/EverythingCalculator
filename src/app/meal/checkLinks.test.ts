@@ -25,19 +25,4 @@ describe("check links", () => {
     expect(links.person("2")).toBe(second);
     expect(links.rememberPath).toBe(rememberPath);
   });
-
-  it.each([
-    {
-      name: "a saved check's personal link carries the friend's invite",
-      links: savedCheckLinks("k3x9p2m7"),
-      expected: "/c/k3x9p2m7/2?f=abcdefgh23456789",
-    },
-    {
-      name: "a check that travels in its link leaves the invite out",
-      links: tokenCheckLinks("TOKEN"),
-      expected: "/meal/check?d=TOKEN&p=2",
-    },
-  ])("$name", ({ links, expected }) => {
-    expect(links.person("2", "abcdefgh23456789")).toBe(expected);
-  });
 });
