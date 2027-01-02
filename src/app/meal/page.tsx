@@ -11,6 +11,7 @@ import { ReceiptSurface } from "./components/ReceiptSurface";
 import { ShareLinks } from "./components/ShareLinks";
 import { StepHeader } from "./components/StepHeader";
 import { useCheckDraft } from "./useCheckDraft";
+import { useReceiptPhotos } from "./useReceiptPhotos";
 
 type MealFlowStep = "upload" | "participants" | "items" | "split" | "summary";
 
@@ -27,7 +28,7 @@ export default function MealExpensePage() {
   const draft = useCheckDraft();
   const [stepIndex, setStepIndex] = useState(0);
   const [maxStepReached, setMaxStepReached] = useState(0);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const receipts = useReceiptPhotos({ onRead: draft.addScan, onRemoved: draft.removeScan });
   const [startedFromScratch, setStartedFromScratch] = useState(false);
   const currentStep = STEPS[stepIndex].id;
 
@@ -40,7 +41,7 @@ export default function MealExpensePage() {
   const canProceed = (() => {
     switch (currentStep) {
       case "upload":
-        return uploadedImage !== null || startedFromScratch;
+        return receipts.photos.length > 0 || startedFromScratch;
       case "participants":
         return draft.participants.length >= 2;
       case "items":
@@ -57,7 +58,6 @@ export default function MealExpensePage() {
 
   const handleStartFromScratch = () => {
     setStartedFromScratch(true);
-    setUploadedImage(null);
     goToStep(1);
   };
 
@@ -65,9 +65,9 @@ export default function MealExpensePage() {
     <>
       {currentStep === "upload" && (
         <ImageUpload
-          uploadedImage={uploadedImage}
-          onImageUpload={setUploadedImage}
-          onScanComplete={draft.applyScan}
+          photos={receipts.photos}
+          onAddPhotos={receipts.addPhotos}
+          onRemovePhoto={receipts.removePhoto}
           onStartFromScratch={handleStartFromScratch}
         />
       )}

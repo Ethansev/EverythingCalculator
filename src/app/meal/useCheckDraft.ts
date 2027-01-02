@@ -1,13 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useReducer, useState } from "react";
 import type { Charge, Person, ReceiptItem } from "@/types/meal";
 import { toIsoDate } from "@/utils/meal/checkDate";
 import type { SharedCheck } from "@/utils/meal/checkLink";
-import {
-  scannedChargesToCharges,
-  scannedItemsToReceiptItems,
-} from "@/utils/meal/receiptScan";
+import { scannedItemsToReceiptItems } from "@/utils/meal/receiptScan";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
 import { normalizeVenmoHandle } from "@/utils/meal/venmoLink";
+import { EMPTY_CHECK_DRAFT, checkDraftReducer, scannedTotal } from "./checkDraftReducer";
 
 const DEFAULT_TITLE = "Dinner";
 const MAX_TITLE_LENGTH = 120;
@@ -15,9 +13,8 @@ const MAX_TITLE_LENGTH = 120;
 /** The check being built: people, items, charges and the details sent with it. */
 export function useCheckDraft() {
   const [participants, setParticipants] = useState<Person[]>([]);
-  const [items, setItems] = useState<ReceiptItem[]>([]);
-  const [charges, setCharges] = useState<Charge[]>([]);
-  const [scannedTotal, setScannedTotal] = useState<number | null>(null);
+  const [check, dispatch] = useReducer(checkDraftReducer, EMPTY_CHECK_DRAFT);
+  const { items, charges } = check;
   const [title, setTitle] = useState(DEFAULT_TITLE);
   const [date, setDate] = useState<string | null>(() => toIsoDate(new Date()));
   const [paidBy, setPaidBy] = useState<string | null>(null);
@@ -38,10 +35,19 @@ export function useCheckDraft() {
     [title, venmoHandle, participants, items, charges, date, paidBy]
   );
 
-  const applyScan = (scan: ScannedReceipt) => {
-    setItems(scannedItemsToReceiptItems(scan.items, () => crypto.randomUUID()));
-    setCharges(scannedChargesToCharges(scan, () => crypto.randomUUID()));
-    setScannedTotal(scan.total);
+  const addScan = (id: string, scan: ScannedReceipt) => {
+    dispatch({
+      type: "scanAdded",
+      id,
+      scan,
+      items: scannedItemsToReceiptItems(scan.items, () => crypto.randomUUID()),
+      chargeIds: {
+        tax: crypto.randomUUID(),
+        tip: crypto.randomUUID(),
+        gratuity: crypto.randomUUID(),
+        discount: crypto.randomUUID(),
+      },
+    });
     const { merchant } = scan;
     if (merchant !== null) {
       setTitle((current) => (current === DEFAULT_TITLE ? merchant : current));
@@ -50,26 +56,9 @@ export function useCheckDraft() {
   };
 
   const changeParticipants = (next: Person[]) => {
-    const validIds = new Set(next.map((p) => p.id));
-    setItems((prev) =>
-      prev.map((item) => {
-        const kept = item.assignedTo.filter((id) => validIds.has(id));
-        return kept.length === item.assignedTo.length
-          ? item
-          : { ...item, assignedTo: kept, exactSplits: undefined };
-      })
-    );
-    setCharges((prev) =>
-      prev.map((charge) => {
-        if (!charge.appliesTo) return charge;
-        const kept = charge.appliesTo.filter((id) => validIds.has(id));
-        const normalized =
-          kept.length === 0 || kept.length === next.length ? undefined : kept;
-        if (charge.appliesTo.length === kept.length && normalized !== undefined) return charge;
-        return { ...charge, appliesTo: normalized };
-      })
-    );
-    setPaidBy((current) => (current !== null && validIds.has(current) ? current : null));
+    const personIds = next.map((person) => person.id);
+    dispatch({ type: "peopleChanged", personIds });
+    setPaidBy((current) => (current !== null && personIds.includes(current) ? current : null));
     setParticipants(next);
   };
 
@@ -77,11 +66,12 @@ export function useCheckDraft() {
     participants,
     changeParticipants,
     items,
-    setItems,
+    setItems: (next: ReceiptItem[]) => dispatch({ type: "itemsChanged", items: next }),
     charges,
-    setCharges,
-    scannedTotal,
-    applyScan,
+    setCharges: (next: Charge[]) => dispatch({ type: "chargesChanged", charges: next }),
+    scannedTotal: scannedTotal(check),
+    addScan,
+    removeScan: (id: string) => dispatch({ type: "scanRemoved", id }),
     title,
     setTitle,
     date,

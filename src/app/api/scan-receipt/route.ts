@@ -52,7 +52,8 @@ const RECEIPT_SCHEMA = {
     },
     tip: {
       anyOf: [{ type: 'number' }, { type: 'null' }],
-      description: 'Tip in dollars, or null when not printed',
+      description:
+        'Tip in dollars that was actually added (a ticked tip box or a written-in tip), or null. Never a suggested tip that was not chosen',
     },
     gratuity: {
       anyOf: [{ type: 'number' }, { type: 'null' }],
@@ -64,7 +65,8 @@ const RECEIPT_SCHEMA = {
     },
     total: {
       anyOf: [{ type: 'number' }, { type: 'null' }],
-      description: 'Printed grand total in dollars, or null when unreadable',
+      description:
+        'Final total in dollars, including a ticked or written-in tip when there is one, or null when unreadable',
     },
     merchant: {
       anyOf: [{ type: 'string' }, { type: 'null' }],
@@ -87,6 +89,10 @@ const PROMPT = [
   'not printed on the receipt. Report discounts as positive numbers.',
   'Report the restaurant name and the printed date (as YYYY-MM-DD), or null for either',
   'when it is not printed.',
+  'The photo may instead be a card payment slip with no line items: then return an empty items list',
+  'and report the tip that was chosen (a ticked tip box or a handwritten amount) and the final total.',
+  'A subtotal or amount line on such a slip is not an item.',
+  'Ignore printed tip suggestions that were not chosen.',
 ].join(' ')
 
 const SCAN_FAILED = {
