@@ -1,7 +1,7 @@
 import { useMemo, useReducer, useState } from "react";
 import type { Charge, Person, ReceiptItem } from "@/types/meal";
 import { toIsoDate } from "@/utils/meal/checkDate";
-import type { SharedCheck } from "@/utils/meal/checkLink";
+import type { SharedCheck } from "@/utils/meal/checkWire";
 import { scannedItemsToReceiptItems } from "@/utils/meal/receiptScan";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
 import { normalizeVenmoHandle } from "@/utils/meal/venmoLink";

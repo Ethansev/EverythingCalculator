@@ -3,23 +3,22 @@
 import { useState } from "react";
 import { Check as CheckIcon, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { SharedCheck } from "@/utils/meal/checkLink";
+import type { SharedCheck } from "@/utils/meal/checkWire";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
 import { personShareMessage } from "@/utils/meal/personShare";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
-import { CHECK_PATH } from "../check/redactCheckUrl";
-import { useCheckLinkToken } from "./useCheckLinkToken";
+import type { SaveCheck } from "../checkSaver";
+import { useCheckLinks } from "./useCheckLinks";
 
-export function ShareLinks({ check }: { check: SharedCheck }) {
-  const token = useCheckLinkToken(check);
+export function ShareLinks({ check, saveCheck }: { check: SharedCheck; saveCheck: SaveCheck }) {
+  const links = useCheckLinks(check, saveCheck);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const { title, data } = check;
   const { perPerson, grandTotal } = calculateSplit(data.items, data.charges, data.people);
   const payer = data.people.find((p) => p.id === data.paidBy) ?? null;
 
-  const share = (key: string, text: string, query: string) => {
-    if (token === null) return;
-    const url = `${window.location.origin}${CHECK_PATH}?d=${token}${query}`;
+  const share = (key: string, text: string, path: string) => {
+    const url = `${window.location.origin}${path}`;
     if (typeof navigator.share === "function") {
       void navigator.share({ text, url }).catch(() => undefined);
       return;
@@ -57,9 +56,9 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
               ) : (
                 <Button
                   aria-label={`Send ${person.name} their share`}
-                  disabled={token === null}
+                  disabled={links === null}
                   className="h-11 w-12 bg-green-600 p-0 text-white hover:bg-green-500"
-                  onClick={() => share(person.id, text, `&p=${index + 1}`)}
+                  onClick={() => links && share(person.id, text, links.person(String(index + 1)))}
                 >
                   {copiedKey === person.id ? (
                     <CheckIcon className="h-4 w-4" />
@@ -79,9 +78,9 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
       </ul>
       <Button
         variant="outline"
-        disabled={token === null}
+        disabled={links === null}
         className="mt-4 h-11 w-full border-stone-300 bg-transparent text-stone-700 hover:bg-stone-100 hover:text-stone-900"
-        onClick={() => share("all", title, "")}
+        onClick={() => links && share("all", title, links.whole)}
       >
         {copiedKey === "all" ? (
           <CheckIcon className="mr-2 h-4 w-4" />
@@ -90,9 +89,9 @@ export function ShareLinks({ check }: { check: SharedCheck }) {
         )}
         {copiedKey === "all" ? "Link copied" : "Share the whole check"}
       </Button>
-      {token !== null && (
+      {links !== null && (
         <a
-          href={`${CHECK_PATH}?d=${token}`}
+          href={links.whole}
           target="_blank"
           rel="noreferrer"
           className="mt-4 block text-center text-sm text-stone-600 underline underline-offset-4"
