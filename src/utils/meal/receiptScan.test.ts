@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  parseScannedReceipt,
-  scannedItemsToReceiptItems,
-  scannedChargesToCharges,
-} from "./receiptScan";
+import { parseScannedReceipt, scannedItemsToReceiptItems } from "./receiptScan";
 
 function makeIdFactory(): () => string {
   let n = 0;
@@ -77,70 +73,18 @@ describe("parseScannedReceipt", () => {
 });
 
 describe("scannedItemsToReceiptItems", () => {
-  it("passes single-quantity items through", () => {
-    const items = scannedItemsToReceiptItems(
-      [{ name: "Salad", price: 12.5, quantity: 1 }],
-      makeIdFactory()
-    );
-    expect(items).toEqual([
-      { id: "id-1", name: "Salad", price: 12.5, assignedTo: [] },
-    ]);
-  });
-
-  it("expands quantity > 1 into per-unit items with penny-exact prices", () => {
-    const items = scannedItemsToReceiptItems(
-      [{ name: "Beer", price: 13, quantity: 2 }],
-      makeIdFactory()
-    );
-    expect(items.map((i) => i.price)).toEqual([6.5, 6.5]);
-    expect(items.map((i) => i.name)).toEqual(["Beer", "Beer"]);
-  });
-
-  it("keeps odd cents penny-exact across units", () => {
-    const items = scannedItemsToReceiptItems(
-      [{ name: "Dumplings", price: 10, quantity: 3 }],
-      makeIdFactory()
-    );
-    const totalCents = items.reduce((s, i) => s + Math.round(i.price * 100), 0);
-    expect(totalCents).toBe(1000);
-  });
-});
-
-describe("scannedChargesToCharges", () => {
-  it("creates amount-mode charges for nonzero fields only", () => {
-    const charges = scannedChargesToCharges(
-      {
-        items: [],
-        tax: 4.13,
-        tip: null,
-        gratuity: 0,
-        discount: 3,
-        total: null,
-        merchant: null,
-        date: null,
-      },
-      makeIdFactory()
-    );
-    expect(charges).toEqual([
-      { id: "id-1", kind: "tax", label: "Tax", mode: "amount", value: 4.13 },
-      { id: "id-2", kind: "discount", label: "Discount", mode: "amount", value: 3 },
-    ]);
-  });
-
-  it("stores negative scanned discounts as positive values", () => {
-    const charges = scannedChargesToCharges(
-      {
-        items: [],
-        tax: null,
-        tip: null,
-        gratuity: null,
-        discount: -3,
-        total: null,
-        merchant: null,
-        date: null,
-      },
-      makeIdFactory()
-    );
-    expect(charges[0].value).toBe(3);
+  it.each([
+    {
+      name: "a single unit keeps its name",
+      scanned: { name: "Salad", price: 12.5, quantity: 1 },
+      expected: { id: "id-1", name: "Salad", price: 12.5, assignedTo: [] },
+    },
+    {
+      name: "several units stay one line at the line price",
+      scanned: { name: "Black Tea", price: 2.99, quantity: 3 },
+      expected: { id: "id-1", name: "Black Tea ×3", price: 2.99, assignedTo: [] },
+    },
+  ])("$name", ({ scanned, expected }) => {
+    expect(scannedItemsToReceiptItems([scanned], makeIdFactory())).toEqual([expected]);
   });
 });

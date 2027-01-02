@@ -1,248 +1,93 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRef } from "react";
 import { useDropzone } from "react-dropzone";
-import { motion, AnimatePresence } from "framer-motion";
-import { Camera, X, Zap, CheckCircle, AlertTriangle } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
-import { isRecord, parseScannedReceipt } from "@/utils/meal/receiptScan";
-import type { ScannedReceipt } from "@/utils/meal/receiptScan";
+import { describeScan } from "@/utils/meal/describeScan";
+import { formatCurrency } from "@/utils/meal/formatCurrency";
+import type { ReceiptPhoto } from "../useReceiptPhotos";
 
-interface ImageUploadProps {
-  uploadedImage: string | null;
-  onImageUpload: (image: string | null) => void;
-  onScanComplete: (scan: ScannedReceipt) => void;
+type ImageUploadProps = {
+  photos: ReceiptPhoto[];
+  onAddPhotos: (files: File[]) => void;
+  onRemovePhoto: (id: string) => void;
   onStartFromScratch: () => void;
-}
+};
 
-type ScanState =
-  | { status: "idle" }
-  | { status: "scanning" }
-  | { status: "done"; itemCount: number }
-  | { status: "error"; message: string };
-
-const MAX_DIMENSION = 1600;
-
-function ScanErrorNotice({
-  message,
-  onRetry,
-  onStartFromScratch,
-}: {
-  message: string;
-  onRetry: () => void;
-  onStartFromScratch: () => void;
-}) {
+function ReceiptPhotoRow({ photo, onRemove }: { photo: ReceiptPhoto; onRemove: () => void }) {
+  const { progress } = photo;
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="text-center space-y-4"
-    >
-      <div className="inline-flex items-center px-6 py-3 rounded-full border-[1.5px] border-dashed border-amber-600 bg-amber-50 text-amber-800">
-        <AlertTriangle className="w-5 h-5 mr-2 text-amber-600" />
-        <span className="font-medium">
-          {message}
-        </span>
-      </div>
-      <div className="flex justify-center gap-3">
-        <Button
-          variant="outline"
-          onClick={onRetry}
-          className="border-stone-300 text-stone-700 hover:bg-stone-100"
-        >
-          Try another photo
-        </Button>
-        <Button
-          onClick={onStartFromScratch}
-          className="bg-green-600 hover:bg-green-500 text-white"
-        >
-          Enter it by hand
-        </Button>
-      </div>
-    </motion.div>
+    <li className="flex items-center gap-3 rounded-lg border border-stone-200 p-2">
+      {photo.imageUrl === null ? (
+        <span className="h-16 w-12 shrink-0 rounded bg-stone-100" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photo.imageUrl} alt="" className="h-16 w-12 shrink-0 rounded object-cover" />
+      )}
+      <p aria-live="polite" className="min-w-0 flex-1">
+        {progress.status === "reading" && (
+          <span className="animate-pulse text-stone-600">Reading…</span>
+        )}
+        {progress.status === "read" && (
+          <span className="font-medium text-stone-800">{describeScan(progress.scan)}</span>
+        )}
+        {progress.status === "failed" && (
+          <span className="text-sm text-amber-800">{progress.message}</span>
+        )}
+      </p>
+      {progress.status === "read" && progress.scan.total !== null && (
+        <span className="tabular-nums text-stone-600">{formatCurrency(progress.scan.total)}</span>
+      )}
+      <button
+        type="button"
+        aria-label="Remove receipt"
+        onClick={onRemove}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </li>
   );
-}
-
-async function downscaleImage(file: File): Promise<{ dataUrl: string; base64: string }> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas 2D context unavailable");
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-  return { dataUrl, base64: dataUrl.slice(dataUrl.indexOf(",") + 1) };
-}
-
-async function requestScan(base64: string): Promise<ScannedReceipt> {
-  const response = await fetch("/api/scan-receipt", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ image: base64, mediaType: "image/jpeg" }),
-  });
-  const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message =
-      isRecord(payload) && typeof payload.error === "string"
-        ? payload.error
-        : "Couldn't read this receipt.";
-    throw new Error(message);
-  }
-  const scan = parseScannedReceipt(payload);
-  if (!scan) throw new Error("Couldn't read this receipt.");
-  return scan;
 }
 
 export function ImageUpload({
-  uploadedImage,
-  onImageUpload,
-  onScanComplete,
+  photos,
+  onAddPhotos,
+  onRemovePhoto,
   onStartFromScratch,
 }: ImageUploadProps) {
-  const [scanState, setScanState] = useState<ScanState>({ status: "idle" });
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const scanCounterRef = useRef(0);
-
-  const scanFile = useCallback(
-    async (file: File) => {
-      scanCounterRef.current += 1;
-      const token = scanCounterRef.current;
-      setScanState({ status: "scanning" });
-      try {
-        const { dataUrl, base64 } = await downscaleImage(file);
-        onImageUpload(dataUrl);
-        const scan = await requestScan(base64);
-        if (scanCounterRef.current !== token) return;
-        onScanComplete(scan);
-        setScanState({ status: "done", itemCount: scan.items.length });
-      } catch (error) {
-        if (scanCounterRef.current !== token) return;
-        const message =
-          error instanceof Error ? error.message : "Couldn't read this receipt.";
-        setScanState({ status: "error", message });
-      }
-    },
-    [onImageUpload, onScanComplete]
-  );
-
-  const onDrop = useCallback(
-    (acceptedFiles: File[]) => {
-      const file = acceptedFiles[0];
-      if (file) void scanFile(file);
-    },
-    [scanFile]
-  );
-
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
+    onDrop: onAddPhotos,
     accept: { "image/*": [".jpeg", ".jpg", ".png", ".webp", ".gif"] },
-    maxFiles: 1,
   });
-
-  const clearImage = () => {
-    scanCounterRef.current += 1;
-    onImageUpload(null);
-    setScanState({ status: "idle" });
-  };
-
-  const handleStartFromScratch = () => {
-    scanCounterRef.current += 1;
-    onStartFromScratch();
-  };
-
-  if (uploadedImage) {
-    return (
-      <div className="space-y-6">
-        <div className="relative">
-          <Image
-            src={uploadedImage}
-            alt="Uploaded receipt"
-            className="w-full max-w-md mx-auto rounded-lg shadow-lg"
-            width={400}
-            height={300}
-            style={{ objectFit: "contain" }}
-            unoptimized
-          />
-          <Button
-            variant="destructive"
-            size="sm"
-            className="absolute top-2 right-2"
-            onClick={clearImage}
-          >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-
-        <AnimatePresence>
-          {scanState.status === "scanning" && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="text-center"
-            >
-              <div className="inline-flex items-center px-6 py-3 rounded-full bg-stone-100 border border-stone-300 text-stone-700">
-                <Zap className="w-5 h-5 mr-2 animate-pulse" />
-                <span className="font-medium">
-                  Reading the receipt…
-                </span>
-              </div>
-            </motion.div>
-          )}
-
-          {scanState.status === "done" && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center"
-            >
-              <div className="inline-flex items-center px-6 py-3 rounded-full bg-green-50 border border-green-600 text-green-800">
-                <CheckCircle className="w-5 h-5 mr-2" />
-                <span className="font-medium">
-                  Found {scanState.itemCount} item
-                  {scanState.itemCount === 1 ? "" : "s"}
-                </span>
-              </div>
-            </motion.div>
-          )}
-
-          {scanState.status === "error" && (
-            <ScanErrorNotice
-              message={scanState.message}
-              onRetry={clearImage}
-              onStartFromScratch={handleStartFromScratch}
-            />
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  }
+  const hasPhotos = photos.length > 0;
+  const nothingRead = photos.every((photo) => photo.progress.status !== "read");
 
   return (
     <div className="space-y-3">
-      <AnimatePresence>
-        {scanState.status === "error" && (
-          <ScanErrorNotice
-            message={scanState.message}
-            onRetry={() => setScanState({ status: "idle" })}
-            onStartFromScratch={handleStartFromScratch}
-          />
-        )}
-      </AnimatePresence>
+      {hasPhotos && (
+        <ul className="space-y-2">
+          {photos.map((photo) => (
+            <ReceiptPhotoRow
+              key={photo.id}
+              photo={photo}
+              onRemove={() => onRemovePhoto(photo.id)}
+            />
+          ))}
+        </ul>
+      )}
 
       <div
         {...getRootProps()}
-        className={`rounded-lg border-2 border-dashed px-4 py-10 text-center transition-colors ${
-          isDragActive ? "border-green-600 bg-green-50" : "border-stone-300"
-        }`}
+        className={`rounded-lg border-2 border-dashed px-4 text-center transition-colors ${
+          hasPhotos ? "py-5" : "py-10"
+        } ${isDragActive ? "border-green-600 bg-green-50" : "border-stone-300"}`}
       >
         <input {...getInputProps()} />
-        <h2 className="text-lg font-semibold text-stone-800">
-          {isDragActive ? "Drop the photo" : "Scan a receipt"}
+        <h2 className={`font-semibold text-stone-800 ${hasPhotos ? "text-base" : "text-lg"}`}>
+          {isDragActive ? "Drop the photo" : hasPhotos ? "Add another receipt" : "Scan a receipt"}
         </h2>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button
@@ -259,7 +104,7 @@ export function ImageUpload({
             variant="outline"
             className="h-11 border-stone-300 px-5 text-stone-700 hover:bg-stone-100"
           >
-            Choose photo
+            Choose photos
           </Button>
         </div>
       </div>
@@ -271,17 +116,19 @@ export function ImageUpload({
         hidden
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) void scanFile(file);
+          if (file) onAddPhotos([file]);
           event.target.value = "";
         }}
       />
-      <button
-        type="button"
-        onClick={handleStartFromScratch}
-        className="block h-11 w-full text-center text-sm text-stone-600 underline underline-offset-4"
-      >
-        Enter it by hand
-      </button>
+      {nothingRead && (
+        <button
+          type="button"
+          onClick={onStartFromScratch}
+          className="block h-11 w-full text-center text-sm text-stone-600 underline underline-offset-4"
+        >
+          Enter it by hand
+        </button>
+      )}
     </div>
   );
 }

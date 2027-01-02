@@ -1,5 +1,4 @@
-import type { Charge, ChargeKind, ReceiptItem } from '@/types/meal'
-import { allocateCents } from './splitCalculations'
+import type { ReceiptItem } from '@/types/meal'
 import { isIsoDate } from './checkDate'
 
 export interface ScannedItem {
@@ -68,53 +67,14 @@ export function parseScannedReceipt(value: unknown): ScannedReceipt | null {
   return { items, tax, tip, gratuity, discount, total, merchant, date }
 }
 
-/**
- * Expand scanned lines into per-unit ReceiptItems so different people can take
- * individual units ("2x Beer $13.00" becomes two $6.50 Beers).
- */
 export function scannedItemsToReceiptItems(
   items: ScannedItem[],
   makeId: () => string
 ): ReceiptItem[] {
-  const result: ReceiptItem[] = []
-  for (const item of items) {
-    const unitCents = allocateCents(
-      Math.round(item.price * 100),
-      Array.from({ length: item.quantity }, () => 1)
-    )
-    for (const cents of unitCents) {
-      result.push({
-        id: makeId(),
-        name: item.name,
-        price: cents / 100,
-        assignedTo: [],
-      })
-    }
-  }
-  return result
-}
-
-export function scannedChargesToCharges(
-  scan: ScannedReceipt,
-  makeId: () => string
-): Charge[] {
-  const fields: { kind: ChargeKind; label: string; value: number | null }[] = [
-    { kind: 'tax', label: 'Tax', value: scan.tax },
-    { kind: 'tip', label: 'Tip', value: scan.tip },
-    { kind: 'gratuity', label: 'Gratuity', value: scan.gratuity },
-    { kind: 'discount', label: 'Discount', value: scan.discount },
-  ]
-  const charges: Charge[] = []
-  for (const field of fields) {
-    if (typeof field.value === 'number' && field.value !== 0) {
-      charges.push({
-        id: makeId(),
-        kind: field.kind,
-        label: field.label,
-        mode: 'amount',
-        value: Math.abs(field.value),
-      })
-    }
-  }
-  return charges
+  return items.map((item) => ({
+    id: makeId(),
+    name: item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
+    price: item.price,
+    assignedTo: [],
+  }))
 }
