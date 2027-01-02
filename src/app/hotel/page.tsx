@@ -20,14 +20,7 @@ export default function HotelExpensePage() {
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-blue-50 to-sky-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-6">
-          <Link href="/">
-            <Button variant="ghost" size="sm">
-              ← Back to Home
-            </Button>
-          </Link>
-        </div>
+      <div className="container mx-auto px-4 pt-20 pb-8">
         
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
