@@ -1,17 +1,26 @@
 import { parseCheckData } from "./checkData";
 import type { CheckData } from "./checkData";
+import { parsePaymentMethods } from "@/utils/payments/paymentMethods";
+import type { PaymentMethod } from "@/utils/payments/paymentMethods";
 import { isRecord } from "./receiptScan";
 
 export type SharedCheck = {
   title: string;
-  venmoHandle: string | null;
+  /** How the payer can be paid; empty when there is no payer or nothing was given. */
+  paymentMethods: PaymentMethod[];
   data: CheckData;
 };
 
-export type CheckWire = { t: string; v: string | null; d: CheckData };
+export type CheckWire = { t: string; m: PaymentMethod[]; d: CheckData };
 
 const MAX_TITLE_LENGTH = 120;
-const VENMO_HANDLE = /^[A-Za-z0-9_-]{1,60}$/;
+
+/** Checks made before payment methods carry `v`: one Venmo handle, or null. */
+function wirePaymentMethods(wire: Record<string, unknown>): PaymentMethod[] | null {
+  if (wire.m !== undefined) return parsePaymentMethods(wire.m);
+  if (wire.v === null) return [];
+  return parsePaymentMethods([{ kind: "venmo", handle: wire.v }]);
+}
 
 /**
  * Renumbers every id from 1. Wizard ids are timestamps and UUIDs, which do not
@@ -54,17 +63,15 @@ export function shortenIds(data: CheckData): CheckData {
 }
 
 export function toCheckWire(check: SharedCheck): CheckWire {
-  return { t: check.title, v: check.venmoHandle, d: shortenIds(check.data) };
+  return { t: check.title, m: check.paymentMethods, d: shortenIds(check.data) };
 }
 
 export function parseCheckWire(wire: unknown): SharedCheck | null {
   if (!isRecord(wire)) return null;
-  const { t: title, v: venmoHandle } = wire;
+  const { t: title } = wire;
   const data = parseCheckData(wire.d);
-  if (data === null) return null;
+  const paymentMethods = wirePaymentMethods(wire);
+  if (data === null || paymentMethods === null) return null;
   if (typeof title !== "string" || title === "" || title.length > MAX_TITLE_LENGTH) return null;
-  if (venmoHandle !== null && (typeof venmoHandle !== "string" || !VENMO_HANDLE.test(venmoHandle))) {
-    return null;
-  }
-  return { title, venmoHandle, data };
+  return { title, paymentMethods, data };
 }

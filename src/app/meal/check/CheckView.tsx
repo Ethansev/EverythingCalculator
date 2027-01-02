@@ -44,7 +44,7 @@ export function CheckView({ check, personId, links }: Props & { links: CheckLink
       title={check.title}
       date={check.data.date ?? null}
       view={view}
-      venmoHandle={check.venmoHandle}
+      paymentMethods={check.paymentMethods}
       fullCheckHref={links.whole}
     />
   );

@@ -3,24 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { formatCheckDate } from "@/utils/meal/checkDate";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
 import type { PersonView } from "@/utils/meal/personShare";
-import { venmoPayLink } from "@/utils/meal/venmoLink";
+import type { PaymentMethod } from "@/utils/payments/paymentMethods";
+import { PayButtons } from "./PayButtons";
 import { useCopyFeedback } from "./useCopyFeedback";
 
 export function PersonReceipt({
   title,
   date,
   view,
-  venmoHandle,
+  paymentMethods,
   fullCheckHref,
 }: {
   title: string;
   date: string | null;
   view: PersonView;
-  venmoHandle: string | null;
+  paymentMethods: PaymentMethod[];
   fullCheckHref: string;
 }) {
   const { copied, copy } = useCopyFeedback();
@@ -33,7 +33,6 @@ export function PersonReceipt({
       : view.payer === null
         ? `${person.name}, you owe`
         : `${person.name}, you owe ${view.payer.name}`;
-  const pay = venmoPayLink({ handle: venmoHandle, amount: breakdown.total, title });
   const charges = breakdown.chargeShares.filter((c) => c.amount !== 0);
 
   return (
@@ -136,15 +135,8 @@ export function PersonReceipt({
           )}
         </ul>
 
-        {view.role === "owes" && pay !== null && (
-          <Button
-            asChild
-            className="mt-6 h-12 w-full bg-[#008CFF] text-base text-white hover:bg-[#0074D4]"
-          >
-            <a href={pay} target="_blank" rel="noreferrer">
-              Pay {formatCurrency(breakdown.total)} on Venmo
-            </a>
-          </Button>
+        {view.role === "owes" && (
+          <PayButtons methods={paymentMethods} amount={breakdown.total} title={title} />
         )}
 
         <Link

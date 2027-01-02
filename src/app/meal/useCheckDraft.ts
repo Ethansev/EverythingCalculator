@@ -4,14 +4,16 @@ import { toIsoDate } from "@/utils/meal/checkDate";
 import type { SharedCheck } from "@/utils/meal/checkWire";
 import { scannedItemsToReceiptItems } from "@/utils/meal/receiptScan";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
-import { normalizeVenmoHandle } from "@/utils/meal/venmoLink";
+import type { Me } from "../account/useMe";
 import { EMPTY_CHECK_DRAFT, checkDraftReducer, scannedTotal } from "./checkDraftReducer";
+import { payerPayment } from "./payerPayment";
+import type { PaySource } from "./payerPayment";
 
 const DEFAULT_TITLE = "Dinner";
 const MAX_TITLE_LENGTH = 120;
 
 /** The check being built: people, items, charges and the details sent with it. */
-export function useCheckDraft() {
+export function useCheckDraft(me: Me | null) {
   const [participants, setParticipants] = useState<Person[]>([]);
   const [check, dispatch] = useReducer(checkDraftReducer, EMPTY_CHECK_DRAFT);
   const { items, charges } = check;
@@ -19,11 +21,18 @@ export function useCheckDraft() {
   const [date, setDate] = useState<string | null>(() => toIsoDate(new Date()));
   const [paidBy, setPaidBy] = useState<string | null>(null);
   const [venmoHandle, setVenmoHandle] = useState("");
+  const [paySource, setPaySource] = useState<PaySource>("auto");
+
+  const payerName = participants.find((person) => person.id === paidBy)?.name ?? null;
+  const payment = useMemo(
+    () => payerPayment({ payerName, typedVenmo: venmoHandle, paySource, me }),
+    [payerName, venmoHandle, paySource, me]
+  );
 
   const sharedCheck = useMemo<SharedCheck>(
     () => ({
       title: title.trim().slice(0, MAX_TITLE_LENGTH) || DEFAULT_TITLE,
-      venmoHandle: paidBy === null ? null : normalizeVenmoHandle(venmoHandle),
+      paymentMethods: payment.methods,
       data: {
         people: participants,
         items,
@@ -32,7 +41,7 @@ export function useCheckDraft() {
         ...(paidBy !== null ? { paidBy } : {}),
       },
     }),
-    [title, venmoHandle, participants, items, charges, date, paidBy]
+    [title, payment, participants, items, charges, date, paidBy]
   );
 
   const addScan = (id: string, scan: ScannedReceipt) => {
@@ -77,9 +86,14 @@ export function useCheckDraft() {
     date,
     setDate,
     paidBy,
-    setPaidBy,
+    setPaidBy: (personId: string | null) => {
+      setPaidBy(personId);
+      setPaySource("auto");
+    },
     venmoHandle,
     setVenmoHandle,
+    payment,
+    setPaySource,
     sharedCheck,
   };
 }
