@@ -15,7 +15,7 @@ import {
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import type { Person, ReceiptItem, Charge } from "@/types/meal";
-import { itemLabel, quantityOf, tapPerson, unitsOf } from "@/utils/meal/itemUnits";
+import { itemLabel, quantityOf, sharedEvenlyBy, tapEveryone, tapPerson, unitsOf } from "@/utils/meal/itemUnits";
 import { calculateSplit, splitItemCents } from "@/utils/meal/splitCalculations";
 
 interface DragDropSplitterProps {
@@ -64,6 +64,24 @@ function useLongPress(onLongPress: () => void, ms = 500) {
   };
 }
 
+const CHIP_CLASSES =
+  "flex min-h-9 items-center px-3 rounded-full text-sm font-medium transition-all border select-none";
+
+function EveryoneChip({ isOn, onTap }: { isOn: boolean; onTap: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isOn}
+      onClick={onTap}
+      className={`${CHIP_CLASSES} ${
+        isOn ? "bg-stone-800 text-white border-transparent" : "text-stone-500 border-stone-300 bg-transparent"
+      }`}
+    >
+      All
+    </button>
+  );
+}
+
 function PersonChip({
   person,
   isAssigned,
@@ -96,7 +114,8 @@ function PersonChip({
         }
         onToggle();
       }}
-      className={`flex items-center px-2 py-1 rounded-full text-xs font-medium transition-all border select-none ${
+      aria-pressed={isAssigned}
+      className={`${CHIP_CLASSES} ${
         isAssigned
           ? "text-white border-transparent"
           : "text-stone-500 border-stone-300 bg-transparent"
@@ -260,6 +279,7 @@ function ItemCard({
   participants,
   assignedParticipants,
   onToggle,
+  onTapEveryone,
   onSetExactSplits,
   dimmed,
 }: {
@@ -267,6 +287,7 @@ function ItemCard({
   participants: Person[];
   assignedParticipants: Person[];
   onToggle: (personId: string) => void;
+  onTapEveryone: () => void;
   onSetExactSplits: (splits: Record<string, number> | undefined) => void;
   dimmed: boolean;
 }) {
@@ -314,7 +335,13 @@ function ItemCard({
         {state === "unassigned" && (
           <span className="text-xs text-amber-700">needs people</span>
         )}
-        <div className="flex flex-wrap gap-1.5 ml-auto">
+        <div className="flex w-full flex-wrap gap-1.5">
+          {participants.length >= 2 && (
+            <EveryoneChip
+              isOn={sharedEvenlyBy(item, participants.map((person) => person.id))}
+              onTap={onTapEveryone}
+            />
+          )}
           {participants.map((person) => {
             const isAssigned = item.assignedTo.includes(person.id);
             const share = shares.get(person.id);
@@ -447,7 +474,7 @@ export function DragDropSplitter({
               className="border-stone-700 bg-transparent text-stone-300 hover:bg-white/10 hover:text-white h-9 px-3 text-sm"
               onClick={splitEqually}
             >
-              Everyone
+              Split all evenly
             </Button>
             <Button
               variant="outline"
@@ -472,6 +499,13 @@ export function DragDropSplitter({
                 item.assignedTo.includes(p.id)
               )}
               onToggle={(personId) => toggleAssignment(item.id, personId)}
+              onTapEveryone={() =>
+                onItemsChange(
+                  items.map((i) =>
+                    i.id === item.id ? tapEveryone(i, participants.map((person) => person.id)) : i
+                  )
+                )
+              }
               onSetExactSplits={(splits) =>
                 onItemsChange(
                   items.map((i) =>

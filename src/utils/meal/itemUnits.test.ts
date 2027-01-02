@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ReceiptItem } from "@/types/meal";
-import { itemLabel, tapPerson, unitsOf, withQuantity } from "./itemUnits";
+import { itemLabel, sharedEvenlyBy, tapEveryone, tapPerson, unitsOf, withQuantity } from "./itemUnits";
 
 function beer(overrides: Partial<ReceiptItem> = {}): ReceiptItem {
   return { id: "beer", name: "Beer", price: 21, assignedTo: [], ...overrides };
@@ -121,5 +121,57 @@ describe("withQuantity", () => {
     },
   ])("$name", ({ item, quantity, expected }) => {
     expect(withQuantity(item, quantity)).toEqual(expected);
+  });
+});
+
+describe("sharedEvenlyBy", () => {
+  it.each([
+    { name: "everyone on the line with no weights is even", item: beer({ assignedTo: ["sam", "jo"] }), expected: true },
+    { name: "the order of people does not matter", item: beer({ assignedTo: ["jo", "sam"] }), expected: true },
+    { name: "a line missing someone is not even", item: beer({ assignedTo: ["sam"] }), expected: false },
+    { name: "an empty line is not even", item: beer(), expected: false },
+    {
+      name: "extra units make the line uneven",
+      item: beer({ quantity: 3, assignedTo: ["sam", "jo"], units: { sam: 2 } }),
+      expected: false,
+    },
+    {
+      name: "custom amounts make the line uneven",
+      item: beer({ assignedTo: ["sam", "jo"], exactSplits: { sam: 15, jo: 6 } }),
+      expected: false,
+    },
+  ])("$name", ({ item, expected }) => {
+    expect(sharedEvenlyBy(item, ["sam", "jo"])).toBe(expected);
+  });
+
+  it("is false when there is nobody to share with", () => {
+    expect(sharedEvenlyBy(beer(), [])).toBe(false);
+  });
+});
+
+describe("tapEveryone", () => {
+  it.each([
+    { name: "an empty line gets everyone", item: beer(), assignedTo: ["sam", "jo"] },
+    { name: "a partly assigned line gets everyone", item: beer({ assignedTo: ["jo"] }), assignedTo: ["sam", "jo"] },
+    { name: "an evenly shared line is cleared", item: beer({ assignedTo: ["sam", "jo"] }), assignedTo: [] },
+    {
+      name: "weighted units are reset to an even share",
+      item: beer({ quantity: 3, assignedTo: ["sam", "jo"], units: { sam: 2 } }),
+      assignedTo: ["sam", "jo"],
+    },
+    {
+      name: "custom amounts are reset to an even share",
+      item: beer({ assignedTo: ["sam", "jo"], exactSplits: { sam: 15, jo: 6 } }),
+      assignedTo: ["sam", "jo"],
+    },
+  ])("$name", ({ item, assignedTo }) => {
+    const tapped = tapEveryone(item, ["sam", "jo"]);
+    expect(tapped.assignedTo).toEqual(assignedTo);
+    expect(tapped.units).toBeUndefined();
+    expect(tapped.exactSplits).toBeUndefined();
+  });
+
+  it("keeps the line's quantity", () => {
+    expect(tapEveryone(beer({ quantity: 3 }), ["sam", "jo"]).quantity).toBe(3);
   });
 });
