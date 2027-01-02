@@ -1,15 +1,18 @@
 import { MAX_FRIENDS } from "@/utils/friends/friendNames";
 import type { Friend } from "@/utils/friends/friendNames";
+import type { Invite } from "@/utils/friends/invite";
 import { db } from "./client";
+import { newInviteToken } from "./inviteToken";
 
-export type SavedFriend = Friend & { id: string };
+export type SavedFriend = Friend & { id: string; inviteToken: string; linked: boolean };
 
-export function listFriends(userId: string): Promise<SavedFriend[]> {
-  return db.friend.findMany({
+export async function listFriends(userId: string): Promise<SavedFriend[]> {
+  const rows = await db.friend.findMany({
     where: { userId },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, phone: true },
+    select: { id: true, name: true, phone: true, inviteToken: true, linkedUserId: true },
   });
+  return rows.map(({ linkedUserId, ...friend }) => ({ ...friend, linked: linkedUserId !== null }));
 }
 
 export type SaveFriendResult = "saved" | "full";
@@ -28,10 +31,50 @@ export async function saveFriend(userId: string, friend: Friend): Promise<SaveFr
   }
   const count = await db.friend.count({ where: { userId } });
   if (count >= MAX_FRIENDS) return "full";
-  await db.friend.create({ data: { userId, ...friend } });
+  await db.friend.create({ data: { userId, ...friend, inviteToken: newInviteToken() } });
   return "saved";
 }
 
 export async function removeFriend(userId: string, id: string): Promise<void> {
   await db.friend.deleteMany({ where: { id, userId } });
+}
+
+export async function findInvite(token: string): Promise<Invite | null> {
+  const friend = await db.friend.findUnique({
+    where: { inviteToken: token },
+    select: { name: true, userId: true, linkedUserId: true, user: { select: { name: true } } },
+  });
+  if (friend === null) return null;
+  return {
+    ownerId: friend.userId,
+    ownerName: friend.user.name,
+    friendName: friend.name,
+    linkedUserId: friend.linkedUserId,
+  };
+}
+
+export async function isLinkedWith(ownerId: string, userId: string): Promise<boolean> {
+  return (await db.friend.count({ where: { userId: ownerId, linkedUserId: userId } })) > 0;
+}
+
+export async function linkFriend(token: string, userId: string): Promise<void> {
+  await db.friend.updateMany({
+    where: { inviteToken: token, linkedUserId: null, NOT: { userId } },
+    data: { linkedUserId: userId },
+  });
+}
+
+export type LinkedOwner = { friendId: string; ownerName: string | null };
+
+export async function listLinkedOwners(userId: string): Promise<LinkedOwner[]> {
+  const rows = await db.friend.findMany({
+    where: { linkedUserId: userId },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  return rows.map(({ id, user }) => ({ friendId: id, ownerName: user.name }));
+}
+
+export async function unlinkFriend(userId: string, friendId: string): Promise<void> {
+  await db.friend.updateMany({ where: { id: friendId, linkedUserId: userId }, data: { linkedUserId: null } });
 }

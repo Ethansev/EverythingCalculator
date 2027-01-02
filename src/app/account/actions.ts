@@ -2,17 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { currentUser, signIn, signOut } from "@/auth";
-import { removeFriend, saveFriend } from "@/db/friends";
+import { removeFriend, saveFriend, unlinkFriend } from "@/db/friends";
 import { addPaymentMethod, removePaymentMethod } from "@/db/paymentMethods";
 import { MAX_FRIENDS, cleanFriendName } from "@/utils/friends/friendNames";
 import { parsePhone } from "@/utils/friends/phone";
 import { MAX_PAYMENT_METHODS, PAYMENT_KINDS, isPaymentKind, normalizePaymentMethod } from "@/utils/payments/paymentMethods";
+import { signInRedirect } from "./signInRedirect";
 
 export type AddPaymentState = { error: string } | null;
 
 export async function signInWithGoogle(form: FormData) {
-  const redirectTo = form.get("from") === "/meal" ? "/account?from=/meal" : "/account";
-  await signIn("google", { redirectTo });
+  await signIn("google", { redirectTo: signInRedirect(form.get("from")) });
 }
 
 export async function signOutOfAccount() {
@@ -67,5 +67,13 @@ export async function removeFriendAction(form: FormData) {
   const id = form.get("id");
   if (user === null || typeof id !== "string") return;
   await removeFriend(user.id, id);
+  revalidatePath("/account");
+}
+
+export async function unlinkAction(form: FormData) {
+  const user = await currentUser();
+  const friendId = form.get("friendId");
+  if (user === null || typeof friendId !== "string") return;
+  await unlinkFriend(user.id, friendId);
   revalidatePath("/account");
 }

@@ -1,13 +1,21 @@
 import Link from "next/link";
 import { currentUser, signInConfigured } from "@/auth";
 import { Button } from "@/components/ui/button";
-import { listFriends } from "@/db/friends";
+import { Link2 } from "lucide-react";
+import { listFriends, listLinkedOwners } from "@/db/friends";
 import { listPaymentMethods } from "@/db/paymentMethods";
 import { formatPhone } from "@/utils/friends/phone";
 import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import { AddFriend } from "./AddFriend";
 import { AddPaymentMethod } from "./AddPaymentMethod";
-import { removeFriendAction, removePaymentMethodAction, signInWithGoogle, signOutOfAccount } from "./actions";
+import { InviteFriend } from "./InviteFriend";
+import {
+  removeFriendAction,
+  removePaymentMethodAction,
+  signInWithGoogle,
+  signOutOfAccount,
+  unlinkAction,
+} from "./actions";
 
 function SignedOut({ fromCheck, failed }: { fromCheck: boolean; failed: boolean }) {
   return (
@@ -36,7 +44,11 @@ function SignedOut({ fromCheck, failed }: { fromCheck: boolean; failed: boolean 
 }
 
 async function SignedIn({ user }: { user: { id: string; name: string | null; email: string | null } }) {
-  const [methods, friends] = await Promise.all([listPaymentMethods(user.id), listFriends(user.id)]);
+  const [methods, friends, linkedOwners] = await Promise.all([
+    listPaymentMethods(user.id),
+    listFriends(user.id),
+    listLinkedOwners(user.id),
+  ]);
   return (
     <>
       <h1 className="text-lg font-semibold text-stone-900">{user.name ?? "Account"}</h1>
@@ -72,9 +84,18 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
         <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
           {friends.map((friend) => (
             <li key={friend.id} className="flex min-h-12 items-center gap-3 py-1">
-              <span className="min-w-0 flex-1 truncate text-stone-900">{friend.name}</span>
-              {friend.phone !== null && (
-                <span className="shrink-0 text-sm tabular-nums text-stone-500">{formatPhone(friend.phone)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-stone-900">{friend.name}</span>
+                {friend.phone !== null && (
+                  <span className="block text-sm tabular-nums text-stone-500">{formatPhone(friend.phone)}</span>
+                )}
+              </span>
+              {friend.linked ? (
+                <span role="img" aria-label={`${friend.name} is linked`} title="Linked" className="px-2 text-green-700">
+                  <Link2 aria-hidden className="h-5 w-5" />
+                </span>
+              ) : (
+                <InviteFriend name={friend.name} token={friend.inviteToken} />
               )}
               <form action={removeFriendAction}>
                 <input type="hidden" name="id" value={friend.id} />
@@ -91,6 +112,29 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
         </ul>
       )}
       <AddFriend />
+
+      {linkedOwners.length > 0 && (
+        <>
+          <h2 className="mt-8 text-base font-semibold text-stone-900">Who can see how to pay you</h2>
+          <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
+            {linkedOwners.map((owner) => (
+              <li key={owner.friendId} className="flex min-h-12 items-center gap-3 py-1">
+                <span className="min-w-0 flex-1 truncate text-stone-900">{owner.ownerName ?? "A friend"}</span>
+                <form action={unlinkAction}>
+                  <input type="hidden" name="friendId" value={owner.friendId} />
+                  <button
+                    type="submit"
+                    aria-label={`Unlink from ${owner.ownerName ?? "this friend"}`}
+                    className="h-11 px-2 text-sm text-stone-500 underline underline-offset-4 hover:text-stone-900"
+                  >
+                    Unlink
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <form action={signOutOfAccount} className="mt-8 text-center">
         <button type="submit" className="h-11 text-sm text-stone-600 underline underline-offset-4">
