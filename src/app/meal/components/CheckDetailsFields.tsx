@@ -20,6 +20,7 @@ export function CheckDetailsFields({
   onVenmoHandleChange,
   payment,
   onPaySourceChange,
+  onTogglePaymentMethod,
   savedMethodsPrompt,
 }: {
   title: string;
@@ -33,6 +34,7 @@ export function CheckDetailsFields({
   onVenmoHandleChange: (handle: string) => void;
   payment: PayerPayment;
   onPaySourceChange: (source: PaySource) => void;
+  onTogglePaymentMethod: (key: string) => void;
   savedMethodsPrompt: string | null;
 }) {
   const payerName = participants.find((p) => p.id === paidBy)?.name ?? null;
@@ -92,9 +94,28 @@ export function CheckDetailsFields({
       {payerName !== null && payment.source === "saved" && (
         <div>
           <span className={labelClass}>Pay {payerName} with</span>
-          <p className="text-base text-stone-800">
-            {payment.methods.map((method) => PAYMENT_KINDS[method.kind].label).join(", ")}
-          </p>
+          <ul className="flex flex-wrap gap-2">
+            {payment.choices.map(({ key, method, included }) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  aria-pressed={included}
+                  onClick={() => onTogglePaymentMethod(key)}
+                  className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-left text-sm transition-colors ${
+                    included
+                      ? "border-transparent bg-stone-900 text-white"
+                      : "border-stone-300 bg-white text-stone-500 line-through"
+                  }`}
+                >
+                  <span className="font-medium">{PAYMENT_KINDS[method.kind].label}</span>
+                  <span className={included ? "text-stone-300" : ""}>{method.handle}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {payment.methods.length === 0 && (
+            <p className="mt-2 text-sm text-stone-500">Friends won&apos;t see a way to pay.</p>
+          )}
           <button type="button" className={switchClass} onClick={() => onPaySourceChange("typed")}>
             Type a Venmo handle instead
           </button>

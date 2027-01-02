@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { payerPayment } from "./payerPayment";
+import { payerPayment, paymentMethodKey } from "./payerPayment";
 import type { PaySource } from "./payerPayment";
 import type { Me } from "../account/useMe";
 
@@ -84,15 +84,45 @@ describe("payerPayment", () => {
       canSwitch: false,
     },
   ])("$name", ({ payerName, paySource, me: account, source, methods, canSwitch }) => {
-    expect(payerPayment({ payerName, typedVenmo: "@jo-pays", paySource, me: account })).toEqual({
-      source,
-      methods,
-      canSwitch,
+    expect(
+      payerPayment({ payerName, typedVenmo: "@jo-pays", paySource, leftOff: [], me: account })
+    ).toMatchObject({ source, methods, canSwitch });
+  });
+
+  it("offers every saved method as a choice and sends the ones left on", () => {
+    const result = payerPayment({
+      payerName: "Sample",
+      typedVenmo: "",
+      paySource: "auto",
+      leftOff: [paymentMethodKey(saved[1])],
+      me,
     });
+    expect(result.methods).toEqual([saved[0]]);
+    expect(result.choices).toEqual([
+      { key: "venmo:sample-payer", method: saved[0], included: true },
+      { key: "zelle:(555) 010-0199", method: saved[1], included: false },
+    ]);
+  });
+
+  it("has no choices for a typed handle", () => {
+    const result = payerPayment({
+      payerName: "Jo",
+      typedVenmo: "@jo-pays",
+      paySource: "auto",
+      leftOff: ["venmo:jo-pays"],
+      me,
+    });
+    expect(result).toMatchObject({ methods: typedVenmo, choices: [] });
   });
 
   it("sends nothing for a typed handle that is not a Venmo handle", () => {
-    const result = payerPayment({ payerName: "Jo", typedVenmo: "venmo.com/jo", paySource: "auto", me: null });
+    const result = payerPayment({
+      payerName: "Jo",
+      typedVenmo: "venmo.com/jo",
+      paySource: "auto",
+      leftOff: [],
+      me: null,
+    });
     expect(result.methods).toEqual([]);
   });
 });

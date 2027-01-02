@@ -58,7 +58,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
     createCheckSaver(checkApi, { saved: restored?.saved ?? null, onCreated: setSaved })
   );
 
-  const { participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource } = draft;
+  const { participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource, leftOff } = draft;
   const snapshot = useMemo<DraftSnapshot>(
     () => ({
       people: participants,
@@ -70,12 +70,13 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
       paidBy,
       venmoHandle,
       paySource,
+      leftOff,
       step: stepIndex,
       furthestStep: maxStepReached,
       start,
       saved,
     }),
-    [participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource, stepIndex, maxStepReached, start, saved]
+    [participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource, leftOff, stepIndex, maxStepReached, start, saved]
   );
   useEffect(() => saveDraft(snapshot), [snapshot]);
   const hasContent = participants.length > 0 || items.length > 0 || receipts.photos.length > 0;
@@ -163,6 +164,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
             onVenmoHandleChange={draft.setVenmoHandle}
             payment={draft.payment}
             onPaySourceChange={draft.setPaySource}
+            onTogglePaymentMethod={draft.togglePaymentMethod}
             savedMethodsPrompt={SAVED_METHODS_PROMPT[account.status]}
           />
           <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} />

@@ -30,11 +30,12 @@ export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
   const [paidBy, setPaidBy] = useState<string | null>(restored?.paidBy ?? null);
   const [venmoHandle, setVenmoHandle] = useState(restored?.venmoHandle ?? "");
   const [paySource, setPaySource] = useState<PaySource>(restored?.paySource ?? "auto");
+  const [leftOff, setLeftOff] = useState<string[]>(restored?.leftOff ?? []);
 
   const payerName = participants.find((person) => person.id === paidBy)?.name ?? null;
   const payment = useMemo(
-    () => payerPayment({ payerName, typedVenmo: venmoHandle, paySource, me }),
-    [payerName, venmoHandle, paySource, me]
+    () => payerPayment({ payerName, typedVenmo: venmoHandle, paySource, leftOff, me }),
+    [payerName, venmoHandle, paySource, leftOff, me]
   );
 
   const sharedCheck = useMemo<SharedCheck>(
@@ -103,6 +104,9 @@ export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
     payment,
     paySource,
     setPaySource,
+    leftOff,
+    togglePaymentMethod: (key: string) =>
+      setLeftOff((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key])),
     scans: check.scans,
     sharedCheck,
   };
