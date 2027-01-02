@@ -175,7 +175,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
   const showNext = !isLast && (!isFirst || canProceed);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-3">
+    <main className="mx-auto max-w-2xl px-4 pt-14 pb-3">
       <StepHeader
         titles={STEP_TITLES}
         currentIndex={stepIndex}

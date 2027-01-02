@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-
 export function StepHeader({
   titles,
   currentIndex,
@@ -15,13 +12,7 @@ export function StepHeader({
   return (
     <header className="mb-4">
       <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
-        <Link
-          href="/"
-          aria-label="All calculators"
-          className="flex h-11 w-11 items-center justify-center text-stone-400 hover:text-white"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
+        <span />
         <h1 className="text-center text-lg font-semibold text-stone-100">
           {titles[currentIndex]}
         </h1>

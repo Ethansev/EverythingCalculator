@@ -80,16 +80,18 @@ export default async function AccountPage({ searchParams }: Props) {
   const { from, error } = await searchParams;
   const fromCheck = from === "/meal";
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
+    <main className="mx-auto max-w-md px-4 pt-20 pb-10">
       <div className="receipt-paper px-6 py-8">
         {user === null ? <SignedOut fromCheck={fromCheck} failed={error !== undefined} /> : <SignedIn user={user} />}
       </div>
-      <Link
-        href={fromCheck ? "/meal" : "/"}
-        className="mt-6 block text-center text-sm text-stone-400 underline underline-offset-4 hover:text-white"
-      >
-        {fromCheck ? "Back to your check" : "All calculators"}
-      </Link>
+      {fromCheck && (
+        <Link
+          href="/meal"
+          className="mt-6 block text-center text-sm text-stone-400 underline underline-offset-4 hover:text-white"
+        >
+          Back to your check
+        </Link>
+      )}
     </main>
   );
 }
