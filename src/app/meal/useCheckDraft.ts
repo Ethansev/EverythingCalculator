@@ -6,6 +6,7 @@ import { scannedItemsToReceiptItems } from "@/utils/meal/receiptScan";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
 import type { Me } from "../account/useMe";
 import { EMPTY_CHECK_DRAFT, checkDraftReducer, scannedTotal } from "./checkDraftReducer";
+import type { DraftSnapshot } from "./draftStorage";
 import { payerPayment } from "./payerPayment";
 import type { PaySource } from "./payerPayment";
 
@@ -13,15 +14,22 @@ const DEFAULT_TITLE = "Dinner";
 const MAX_TITLE_LENGTH = 120;
 
 /** The check being built: people, items, charges and the details sent with it. */
-export function useCheckDraft(me: Me | null) {
-  const [participants, setParticipants] = useState<Person[]>([]);
-  const [check, dispatch] = useReducer(checkDraftReducer, EMPTY_CHECK_DRAFT);
+export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
+  const [participants, setParticipants] = useState<Person[]>(restored?.people ?? []);
+  const [check, dispatch] = useReducer(
+    checkDraftReducer,
+    restored === null
+      ? EMPTY_CHECK_DRAFT
+      : { items: restored.items, charges: restored.charges, scans: restored.scans }
+  );
   const { items, charges } = check;
-  const [title, setTitle] = useState(DEFAULT_TITLE);
-  const [date, setDate] = useState<string | null>(() => toIsoDate(new Date()));
-  const [paidBy, setPaidBy] = useState<string | null>(null);
-  const [venmoHandle, setVenmoHandle] = useState("");
-  const [paySource, setPaySource] = useState<PaySource>("auto");
+  const [title, setTitle] = useState(restored?.title ?? DEFAULT_TITLE);
+  const [date, setDate] = useState<string | null>(() =>
+    restored === null ? toIsoDate(new Date()) : restored.date
+  );
+  const [paidBy, setPaidBy] = useState<string | null>(restored?.paidBy ?? null);
+  const [venmoHandle, setVenmoHandle] = useState(restored?.venmoHandle ?? "");
+  const [paySource, setPaySource] = useState<PaySource>(restored?.paySource ?? "auto");
 
   const payerName = participants.find((person) => person.id === paidBy)?.name ?? null;
   const payment = useMemo(
@@ -93,7 +101,9 @@ export function useCheckDraft(me: Me | null) {
     venmoHandle,
     setVenmoHandle,
     payment,
+    paySource,
     setPaySource,
+    scans: check.scans,
     sharedCheck,
   };
 }

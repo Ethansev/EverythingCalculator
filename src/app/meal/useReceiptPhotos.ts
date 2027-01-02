@@ -12,14 +12,15 @@ export type ReceiptPhoto = {
 };
 
 type ReceiptPhotoHandlers = {
+  initial: ReceiptPhoto[];
   onRead: (id: string, scan: ScannedReceipt) => void;
   onRemoved: (id: string) => void;
 };
 
 /** The receipt photos of one check, each scanned on its own as it is added. */
-export function useReceiptPhotos({ onRead, onRemoved }: ReceiptPhotoHandlers) {
-  const [photos, setPhotos] = useState<ReceiptPhoto[]>([]);
-  const liveIds = useRef(new Set<string>());
+export function useReceiptPhotos({ initial, onRead, onRemoved }: ReceiptPhotoHandlers) {
+  const [photos, setPhotos] = useState<ReceiptPhoto[]>(initial);
+  const liveIds = useRef(new Set(initial.map((photo) => photo.id)));
 
   const update = (id: string, changes: Partial<ReceiptPhoto>) => {
     setPhotos((prev) => prev.map((photo) => (photo.id === id ? { ...photo, ...changes } : photo)));

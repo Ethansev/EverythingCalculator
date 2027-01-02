@@ -17,16 +17,12 @@ function parseMe(body: unknown): MeState {
   return { status: "signedIn", me: { firstName, paymentMethods } };
 }
 
-let request: Promise<MeState> | null = null;
-
 function loadMe(): Promise<MeState> {
-  request ??= fetch("/api/me")
+  return fetch("/api/me")
     .then((response) => (response.ok ? response.json() : null))
     .then(parseMe, () => SIGNED_OUT);
-  return request;
 }
 
-/** One request per page load, shared by every component that asks. */
 export function useMe(): MeState {
   const [state, setState] = useState<MeState>({ status: "loading" });
   useEffect(() => {

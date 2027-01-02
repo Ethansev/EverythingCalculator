@@ -6,7 +6,7 @@ import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import { AddPaymentMethod } from "./AddPaymentMethod";
 import { removePaymentMethodAction, signInWithGoogle, signOutOfAccount } from "./actions";
 
-function SignedOut() {
+function SignedOut({ fromCheck }: { fromCheck: boolean }) {
   return (
     <>
       <h1 className="text-lg font-semibold text-stone-900">Account</h1>
@@ -15,6 +15,7 @@ function SignedOut() {
       </p>
       {signInConfigured() ? (
         <form action={signInWithGoogle}>
+          {fromCheck && <input type="hidden" name="from" value="/meal" />}
           <Button type="submit" className="mt-6 h-12 w-full bg-stone-900 text-base text-white hover:bg-stone-700">
             Continue with Google
           </Button>
@@ -67,18 +68,21 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
   );
 }
 
-export default async function AccountPage() {
+type Props = { searchParams: Promise<{ from?: string | string[] }> };
+
+export default async function AccountPage({ searchParams }: Props) {
   const user = await currentUser();
+  const fromCheck = (await searchParams).from === "/meal";
   return (
     <main className="mx-auto max-w-md px-4 py-10">
       <div className="receipt-paper px-6 py-8">
-        {user === null ? <SignedOut /> : <SignedIn user={user} />}
+        {user === null ? <SignedOut fromCheck={fromCheck} /> : <SignedIn user={user} />}
       </div>
       <Link
-        href="/"
+        href={fromCheck ? "/meal" : "/"}
         className="mt-6 block text-center text-sm text-stone-400 underline underline-offset-4 hover:text-white"
       >
-        All calculators
+        {fromCheck ? "Back to your check" : "All calculators"}
       </Link>
     </main>
   );

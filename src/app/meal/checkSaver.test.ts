@@ -57,4 +57,34 @@ describe("createCheckSaver", () => {
     expect(await save(check("Nobu"))).toBe("k3x9p2m7");
     expect(calls).toEqual(["create Nobu", "create Nobu"]);
   });
+
+  it("keeps updating a check that was saved before the page was reloaded", async () => {
+    const calls: string[] = [];
+    const save = createCheckSaver(
+      {
+        create: () => Promise.reject(new Error("should not create")),
+        update: (saved, c) => {
+          calls.push(`update ${saved.id} ${c.title}`);
+          return Promise.resolve();
+        },
+      },
+      { saved: { id: "k3x9p2m7", editToken: "secret" }, onCreated: () => undefined }
+    );
+    expect(await save(check("Nobu"))).toBe("k3x9p2m7");
+    expect(calls).toEqual(["update k3x9p2m7 Nobu"]);
+  });
+
+  it("reports the check it created so the page can remember it", async () => {
+    const created: SavedCheck[] = [];
+    const save = createCheckSaver(
+      {
+        create: () => Promise.resolve({ id: "k3x9p2m7", editToken: "secret" }),
+        update: () => Promise.resolve(),
+      },
+      { saved: null, onCreated: (saved) => created.push(saved) }
+    );
+    await save(check("Nobu"));
+    await save(check("Nobu Malibu"));
+    expect(created).toEqual([{ id: "k3x9p2m7", editToken: "secret" }]);
+  });
 });
