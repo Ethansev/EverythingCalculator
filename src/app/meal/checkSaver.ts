@@ -9,14 +9,22 @@ export type CheckStore = {
 
 export type SaveCheck = (check: SharedCheck) => Promise<string>;
 
+type Resume = {
+  saved: SavedCheck | null;
+  onCreated: (saved: SavedCheck) => void;
+};
+
+const FRESH: Resume = { saved: null, onCreated: () => undefined };
+
 /** Saves run one at a time, so a wizard session only ever creates one check. */
-export function createCheckSaver(store: CheckStore): SaveCheck {
-  let saved: SavedCheck | null = null;
+export function createCheckSaver(store: CheckStore, resume: Resume = FRESH): SaveCheck {
+  let saved = resume.saved;
   let queue: Promise<unknown> = Promise.resolve();
   return (check) => {
     const run = queue.then(async () => {
       if (saved === null) {
         saved = await store.create(check);
+        resume.onCreated(saved);
       } else {
         await store.update(saved, check);
       }

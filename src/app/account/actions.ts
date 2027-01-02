@@ -7,8 +7,9 @@ import { MAX_PAYMENT_METHODS, PAYMENT_KINDS, isPaymentKind, normalizePaymentMeth
 
 export type AddPaymentState = { error: string } | null;
 
-export async function signInWithGoogle() {
-  await signIn("google", { redirectTo: "/account" });
+export async function signInWithGoogle(form: FormData) {
+  const redirectTo = form.get("from") === "/meal" ? "/account?from=/meal" : "/account";
+  await signIn("google", { redirectTo });
 }
 
 export async function signOutOfAccount() {

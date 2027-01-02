@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Person } from "@/types/meal";
 import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import type { PayerPayment, PaySource } from "../payerPayment";
@@ -19,6 +20,7 @@ export function CheckDetailsFields({
   onVenmoHandleChange,
   payment,
   onPaySourceChange,
+  savedMethodsPrompt,
 }: {
   title: string;
   onTitleChange: (title: string) => void;
@@ -31,6 +33,7 @@ export function CheckDetailsFields({
   onVenmoHandleChange: (handle: string) => void;
   payment: PayerPayment;
   onPaySourceChange: (source: PaySource) => void;
+  savedMethodsPrompt: string | null;
 }) {
   const payerName = participants.find((p) => p.id === paidBy)?.name ?? null;
   return (
@@ -112,10 +115,16 @@ export function CheckDetailsFields({
             autoCapitalize="none"
             autoCorrect="off"
           />
-          {payment.canSwitch && (
+          {payment.canSwitch ? (
             <button type="button" className={switchClass} onClick={() => onPaySourceChange("saved")}>
               Use my saved payment methods
             </button>
+          ) : (
+            savedMethodsPrompt !== null && (
+              <Link href="/account?from=/meal" className={`${switchClass} inline-flex items-center`}>
+                {savedMethodsPrompt}
+              </Link>
+            )
           )}
         </div>
       )}
