@@ -94,6 +94,17 @@ export function buildPersonView(data: CheckData, personId: string): PersonView |
   return { role: "owes", person, breakdown, lines, payer };
 }
 
+export function groupShareMessage(input: {
+  title: string;
+  date: string | null;
+  payerName: string | null;
+}): string {
+  const { title, date, payerName } = input;
+  const when = date === null ? "" : ` (${formatCheckDate(date)})`;
+  const owe = payerName === null ? "you owe" : `you owe ${payerName}`;
+  return `${title}${when}: tap your name to see what ${owe}.`;
+}
+
 export function personShareMessage(input: {
   name: string;
   amount: number;

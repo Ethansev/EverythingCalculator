@@ -5,7 +5,7 @@ import { Check as CheckIcon, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SharedCheck } from "@/utils/meal/checkWire";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
-import { personShareMessage } from "@/utils/meal/personShare";
+import { groupShareMessage, personShareMessage } from "@/utils/meal/personShare";
 import { calculateSplit } from "@/utils/meal/splitCalculations";
 import type { SaveCheck } from "../checkSaver";
 import { useCheckLinks } from "./useCheckLinks";
@@ -57,7 +57,8 @@ export function ShareLinks({ check, saveCheck }: { check: SharedCheck; saveCheck
                 <Button
                   aria-label={`Send ${person.name} their share`}
                   disabled={links === null}
-                  className="h-11 w-12 bg-green-600 p-0 text-white hover:bg-green-500"
+                  variant="outline"
+                  className="h-11 w-12 border-stone-300 bg-transparent p-0 text-stone-700 hover:bg-stone-100 hover:text-stone-900"
                   onClick={() => links && share(person.id, text, links.person(String(index + 1)))}
                 >
                   {copiedKey === person.id ? (
@@ -77,21 +78,27 @@ export function ShareLinks({ check, saveCheck }: { check: SharedCheck; saveCheck
         </li>
       </ul>
       <Button
-        variant="outline"
         disabled={links === null}
-        className="mt-4 h-11 w-full border-stone-300 bg-transparent text-stone-700 hover:bg-stone-100 hover:text-stone-900"
-        onClick={() => links && share("all", title, links.whole)}
+        className="mt-4 h-12 w-full bg-green-600 text-base text-white hover:bg-green-500"
+        onClick={() =>
+          links &&
+          share(
+            "all",
+            groupShareMessage({ title, date: data.date ?? null, payerName: payer?.name ?? null }),
+            links.group
+          )
+        }
       >
         {copiedKey === "all" ? (
           <CheckIcon className="mr-2 h-4 w-4" />
         ) : (
           <Share2 className="mr-2 h-4 w-4" />
         )}
-        {copiedKey === "all" ? "Link copied" : "Share the whole check"}
+        {copiedKey === "all" ? "Link copied" : "Send one link to everyone"}
       </Button>
       {links !== null && (
         <a
-          href={links.whole}
+          href={links.full}
           target="_blank"
           rel="noreferrer"
           className="mt-4 block text-center text-sm text-stone-600 underline underline-offset-4"
