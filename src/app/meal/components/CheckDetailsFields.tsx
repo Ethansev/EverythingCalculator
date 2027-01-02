@@ -1,6 +1,9 @@
 import type { Person } from "@/types/meal";
+import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
+import type { PayerPayment, PaySource } from "../payerPayment";
 
 const labelClass = "block text-xs text-stone-500 mb-1";
+const switchClass = "mt-1 min-h-11 text-sm text-stone-600 underline underline-offset-4";
 const inputClass =
   "h-11 w-full min-w-0 appearance-none border border-stone-300 bg-white text-stone-800 rounded px-3 text-base";
 
@@ -14,6 +17,8 @@ export function CheckDetailsFields({
   onPaidByChange,
   venmoHandle,
   onVenmoHandleChange,
+  payment,
+  onPaySourceChange,
 }: {
   title: string;
   onTitleChange: (title: string) => void;
@@ -24,6 +29,8 @@ export function CheckDetailsFields({
   onPaidByChange: (personId: string | null) => void;
   venmoHandle: string;
   onVenmoHandleChange: (handle: string) => void;
+  payment: PayerPayment;
+  onPaySourceChange: (source: PaySource) => void;
 }) {
   const payerName = participants.find((p) => p.id === paidBy)?.name ?? null;
   return (
@@ -79,7 +86,18 @@ export function CheckDetailsFields({
           })}
         </div>
       </div>
-      {payerName !== null && (
+      {payerName !== null && payment.source === "saved" && (
+        <div>
+          <span className={labelClass}>Pay {payerName} with</span>
+          <p className="text-base text-stone-800">
+            {payment.methods.map((method) => PAYMENT_KINDS[method.kind].label).join(", ")}
+          </p>
+          <button type="button" className={switchClass} onClick={() => onPaySourceChange("typed")}>
+            Type a Venmo handle instead
+          </button>
+        </div>
+      )}
+      {payerName !== null && payment.source === "typed" && (
         <div>
           <label htmlFor="check-venmo" className={labelClass}>
             {payerName}&apos;s Venmo
@@ -94,6 +112,11 @@ export function CheckDetailsFields({
             autoCapitalize="none"
             autoCorrect="off"
           />
+          {payment.canSwitch && (
+            <button type="button" className={switchClass} onClick={() => onPaySourceChange("saved")}>
+              Use my saved payment methods
+            </button>
+          )}
         </div>
       )}
     </div>

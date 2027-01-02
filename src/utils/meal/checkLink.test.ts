@@ -33,7 +33,7 @@ const data: CheckData = {
   paidBy: "1798800000001",
 };
 
-const check: SharedCheck = { title: "Nobu Malibu", venmoHandle: "sample-payer", data };
+const check: SharedCheck = { title: "Nobu Malibu", paymentMethods: [{ kind: "venmo", handle: "sample-payer" }], data };
 
 describe("shortenIds", () => {
   it("renumbers people, items and charges and every reference to them", () => {
@@ -95,8 +95,8 @@ describe("check links", () => {
   });
 
   it("keeps a missing Venmo handle missing", async () => {
-    const token = await encodeCheckLink({ ...check, venmoHandle: null });
-    expect((await decodeCheckLink(token))?.venmoHandle).toBeNull();
+    const token = await encodeCheckLink({ ...check, paymentMethods: [] });
+    expect((await decodeCheckLink(token))?.paymentMethods).toEqual([]);
   });
 
   it("stays short enough to text for a big table", async () => {
@@ -136,7 +136,10 @@ describe("check links", () => {
   });
 
   it("refuses a handle that could not be a Venmo username", async () => {
-    const token = await encodeCheckLink({ ...check, venmoHandle: "evil.example/pay?x=" });
+    const token = await encodeCheckLink({
+      ...check,
+      paymentMethods: [{ kind: "venmo", handle: "evil.example/pay?x=" }],
+    });
     expect(await decodeCheckLink(token)).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useMe } from "../account/useMe";
 import { Button } from "@/components/ui/button";
 import { CheckDetailsFields } from "./components/CheckDetailsFields";
 import { DragDropSplitter } from "./components/DragDropSplitter";
@@ -27,7 +28,8 @@ const STEPS: { id: MealFlowStep; title: string }[] = [
 const STEP_TITLES = STEPS.map((step) => step.title);
 
 export default function MealExpensePage() {
-  const draft = useCheckDraft();
+  const account = useMe();
+  const draft = useCheckDraft(account.status === "signedIn" ? account.me : null);
   const [stepIndex, setStepIndex] = useState(0);
   const [maxStepReached, setMaxStepReached] = useState(0);
   const receipts = useReceiptPhotos({ onRead: draft.addScan, onRemoved: draft.removeScan });
@@ -114,6 +116,8 @@ export default function MealExpensePage() {
             onPaidByChange={draft.setPaidBy}
             venmoHandle={draft.venmoHandle}
             onVenmoHandleChange={draft.setVenmoHandle}
+            payment={draft.payment}
+            onPaySourceChange={draft.setPaySource}
           />
           <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} />
         </div>

@@ -16,7 +16,7 @@ import { PUT } from "./[id]/route";
 
 const check: SharedCheck = {
   title: "Nobu Malibu",
-  venmoHandle: null,
+  paymentMethods: [],
   data: {
     people: [{ id: "1", name: "Sam", color: "#EF4444" }],
     items: [{ id: "1", name: "Udon", price: 15, assignedTo: ["1"] }],

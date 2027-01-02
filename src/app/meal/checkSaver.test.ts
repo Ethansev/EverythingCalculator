@@ -5,7 +5,7 @@ import type { SharedCheck } from "@/utils/meal/checkWire";
 
 const check = (title: string): SharedCheck => ({
   title,
-  venmoHandle: null,
+  paymentMethods: [],
   data: { people: [], items: [], charges: [] },
 });
 
