@@ -3,7 +3,7 @@ import { isRecord } from "@/utils/meal/receiptScan";
 import { parsePaymentMethods } from "@/utils/payments/paymentMethods";
 import type { PaymentMethod } from "@/utils/payments/paymentMethods";
 
-export type Me = { firstName: string | null; paymentMethods: PaymentMethod[] };
+export type Me = { firstName: string | null; paymentMethods: PaymentMethod[]; friends: string[] };
 
 export type MeState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; me: Me };
 
@@ -14,7 +14,10 @@ function parseMe(body: unknown): MeState {
   const paymentMethods = parsePaymentMethods(body.paymentMethods);
   if (paymentMethods === null) return SIGNED_OUT;
   const firstName = typeof body.firstName === "string" ? body.firstName : null;
-  return { status: "signedIn", me: { firstName, paymentMethods } };
+  const friends = Array.isArray(body.friends)
+    ? body.friends.filter((name): name is string => typeof name === "string")
+    : [];
+  return { status: "signedIn", me: { firstName, paymentMethods, friends } };
 }
 
 function loadMe(): Promise<MeState> {
