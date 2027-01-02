@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatCheckDate } from "@/utils/meal/checkDate";
-import type { SharedCheck } from "@/utils/meal/checkLink";
+import type { SharedCheck } from "@/utils/meal/checkWire";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
 import { buildPersonView, lineNote } from "@/utils/meal/personShare";
 import { calculateSplit } from "@/utils/meal/splitCalculations";

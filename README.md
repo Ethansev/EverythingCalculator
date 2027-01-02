@@ -58,6 +58,12 @@ cd everything-calculator
 npm install
 ```
 
+3. Copy `.env.example` to `.env.local`, then start Postgres (port 5633) and create its tables:
+```bash
+docker compose up -d
+npm run db:migrate
+```
+
 ### Development
 
 Run the development server:

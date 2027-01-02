@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { decodeCheckLink, encodeCheckLink, shortenIds } from "./checkLink";
-import type { SharedCheck } from "./checkLink";
+import { decodeCheckLink, encodeCheckLink } from "./checkLink";
+import { shortenIds } from "./checkWire";
+import type { SharedCheck } from "./checkWire";
 import type { CheckData } from "./checkData";
 
 const data: CheckData = {

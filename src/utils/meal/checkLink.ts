@@ -1,57 +1,9 @@
-import { parseCheckData } from "./checkData";
-import type { CheckData } from "./checkData";
-import { isRecord } from "./receiptScan";
-
-export type SharedCheck = {
-  title: string;
-  venmoHandle: string | null;
-  data: CheckData;
-};
+import { parseCheckWire, toCheckWire } from "./checkWire";
+import type { SharedCheck } from "./checkWire";
 
 const MAX_TOKEN_LENGTH = 12_000;
 const MAX_JSON_BYTES = 200_000;
-const MAX_TITLE_LENGTH = 120;
 const TOKEN = /^[A-Za-z0-9_-]+$/;
-const VENMO_HANDLE = /^[A-Za-z0-9_-]{1,60}$/;
-
-/**
- * Renumbers every id from 1. Wizard ids are timestamps and UUIDs, which do not
- * compress, and the link only needs them to agree with each other.
- */
-export function shortenIds(data: CheckData): CheckData {
-  const personIds = new Map(data.people.map((p, index) => [p.id, String(index + 1)]));
-  const short = (ids: string[]) => ids.flatMap((id) => personIds.get(id) ?? []);
-  const shortKeys = (byPerson: Record<string, number>) => {
-    const renumbered: Record<string, number> = {};
-    for (const [id, value] of Object.entries(byPerson)) {
-      const shortId = personIds.get(id);
-      if (shortId !== undefined) renumbered[shortId] = value;
-    }
-    return renumbered;
-  };
-  const result: CheckData = {
-    people: data.people.map((p) => ({ ...p, id: personIds.get(p.id) ?? p.id })),
-    items: data.items.map((item, index) => {
-      const { exactSplits, units, ...rest } = item;
-      return {
-        ...rest,
-        id: String(index + 1),
-        assignedTo: short(item.assignedTo),
-        ...(exactSplits === undefined ? {} : { exactSplits: shortKeys(exactSplits) }),
-        ...(units === undefined ? {} : { units: shortKeys(units) }),
-      };
-    }),
-    charges: data.charges.map((charge, index) => {
-      const { appliesTo, ...rest } = charge;
-      const renumbered = { ...rest, id: String(index + 1) };
-      return appliesTo === undefined ? renumbered : { ...renumbered, appliesTo: short(appliesTo) };
-    }),
-  };
-  if (data.date !== undefined) result.date = data.date;
-  const payer = data.paidBy === undefined ? undefined : personIds.get(data.paidBy);
-  if (payer !== undefined) result.paidBy = payer;
-  return result;
-}
 
 async function throughStream(
   bytes: Uint8Array<ArrayBuffer>,
@@ -94,13 +46,8 @@ function fromBase64Url(token: string): Uint8Array<ArrayBuffer> {
 }
 
 export async function encodeCheckLink(check: SharedCheck): Promise<string> {
-  const json = JSON.stringify({
-    t: check.title,
-    v: check.venmoHandle,
-    d: shortenIds(check.data),
-  });
   const packed = await throughStream(
-    new TextEncoder().encode(json),
+    new TextEncoder().encode(JSON.stringify(toCheckWire(check))),
     new CompressionStream("deflate-raw"),
     MAX_JSON_BYTES
   );
@@ -117,16 +64,7 @@ export async function decodeCheckLink(token: string): Promise<SharedCheck | null
       MAX_JSON_BYTES
     );
     if (unpacked === null) return null;
-    const wire: unknown = JSON.parse(new TextDecoder().decode(unpacked));
-    if (!isRecord(wire)) return null;
-    const { t: title, v: venmoHandle } = wire;
-    const data = parseCheckData(wire.d);
-    if (data === null) return null;
-    if (typeof title !== "string" || title === "" || title.length > MAX_TITLE_LENGTH) return null;
-    if (venmoHandle !== null && (typeof venmoHandle !== "string" || !VENMO_HANDLE.test(venmoHandle))) {
-      return null;
-    }
-    return { title, venmoHandle, data };
+    return parseCheckWire(JSON.parse(new TextDecoder().decode(unpacked)));
   } catch {
     return null;
   }

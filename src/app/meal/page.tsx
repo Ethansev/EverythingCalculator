@@ -10,6 +10,8 @@ import { ParticipantManager } from "./components/ParticipantManager";
 import { ReceiptSurface } from "./components/ReceiptSurface";
 import { ShareLinks } from "./components/ShareLinks";
 import { StepHeader } from "./components/StepHeader";
+import { checkApi } from "./checkApi";
+import { createCheckSaver } from "./checkSaver";
 import { useCheckDraft } from "./useCheckDraft";
 import { useReceiptPhotos } from "./useReceiptPhotos";
 
@@ -30,6 +32,7 @@ export default function MealExpensePage() {
   const [maxStepReached, setMaxStepReached] = useState(0);
   const receipts = useReceiptPhotos({ onRead: draft.addScan, onRemoved: draft.removeScan });
   const [startedFromScratch, setStartedFromScratch] = useState(false);
+  const [saveCheck] = useState(() => createCheckSaver(checkApi));
   const currentStep = STEPS[stepIndex].id;
 
   const goToStep = (index: number) => {
@@ -112,7 +115,7 @@ export default function MealExpensePage() {
             venmoHandle={draft.venmoHandle}
             onVenmoHandleChange={draft.setVenmoHandle}
           />
-          <ShareLinks check={draft.sharedCheck} />
+          <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} />
         </div>
       )}
     </>

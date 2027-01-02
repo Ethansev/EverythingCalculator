@@ -1,10 +1,10 @@
-export interface Person {
+export type Person = {
   id: string
   name: string
   color: string
 }
 
-export interface ReceiptItem {
+export type ReceiptItem = {
   id: string
   name: string
   price: number
@@ -24,7 +24,7 @@ export type ChargeKind = 'tax' | 'tip' | 'gratuity' | 'discount'
 
 export type ChargeMode = 'percent' | 'amount'
 
-export interface Charge {
+export type Charge = {
   id: string
   kind: ChargeKind
   label: string
