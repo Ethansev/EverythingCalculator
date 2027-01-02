@@ -16,7 +16,8 @@ model User {
   accounts       Account[]
   sessions       Session[]
   paymentMethods PaymentMethod[]
-  friends        Friend[]
+  friends        Friend[]        @relation("friends")
+  linkedAs       Friend[]        @relation("linkedAs")
 }
 
 model Account {
@@ -65,14 +66,18 @@ model PaymentMethod {
 }
 
 model Friend {
-  id        String   @id @default(cuid())
-  userId    String
-  name      String
-  phone     String?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  phone        String?
+  inviteToken  String   @unique
+  linkedUserId String?
+  createdAt    DateTime @default(now())
+  user         User     @relation("friends", fields: [userId], references: [id], onDelete: Cascade)
+  linkedUser   User?    @relation("linkedAs", fields: [linkedUserId], references: [id], onDelete: SetNull)
 
   @@unique([userId, name])
+  @@unique([userId, linkedUserId])
 }
 
 model Check {
