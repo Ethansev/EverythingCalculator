@@ -7,7 +7,7 @@ const saved = [
   { kind: "venmo" as const, handle: "sample-payer" },
   { kind: "zelle" as const, handle: "(555) 010-0199" },
 ];
-const me: Me = { firstName: "Sample", paymentMethods: saved };
+const me: Me = { firstName: "Sample", paymentMethods: saved, friends: [] };
 const typedVenmo = [{ kind: "venmo", handle: "jo-pays" }];
 
 describe("payerPayment", () => {
@@ -69,7 +69,7 @@ describe("payerPayment", () => {
       name: "has only the typed Venmo when the account has nothing saved",
       payerName: "Sample",
       paySource: "auto",
-      me: { firstName: "Sample", paymentMethods: [] },
+      me: { firstName: "Sample", paymentMethods: [], friends: [] },
       source: "typed",
       methods: typedVenmo,
       canSwitch: false,

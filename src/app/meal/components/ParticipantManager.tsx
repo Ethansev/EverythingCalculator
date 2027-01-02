@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Person } from "@/types/meal";
+import { friendsToOffer } from "@/utils/friends/friendNames";
 
 const PARTICIPANT_COLORS = [
   "#3B82F6",
@@ -20,24 +21,34 @@ const PARTICIPANT_COLORS = [
 
 export function ParticipantManager({
   participants,
+  savedFriends,
   onParticipantsChange,
 }: {
   participants: Person[];
+  savedFriends: string[];
   onParticipantsChange: (participants: Person[]) => void;
 }) {
   const [name, setName] = useState("");
   const trimmed = name.trim();
+  const offered = friendsToOffer(
+    savedFriends,
+    participants.map((participant) => participant.name)
+  );
 
-  const addParticipant = () => {
-    if (trimmed === "") return;
+  const add = (personName: string) => {
     onParticipantsChange([
       ...participants,
       {
-        id: Date.now().toString(),
-        name: trimmed,
+        id: `${Date.now()}-${participants.length}`,
+        name: personName,
         color: PARTICIPANT_COLORS[participants.length % PARTICIPANT_COLORS.length],
       },
     ]);
+  };
+
+  const addParticipant = () => {
+    if (trimmed === "") return;
+    add(trimmed);
     setName("");
   };
 
@@ -69,6 +80,23 @@ export function ParticipantManager({
           Add
         </Button>
       </form>
+
+      {offered.length > 0 && (
+        <ul aria-label="Your friends" className="mt-3 flex flex-wrap gap-2">
+          {offered.map((friend) => (
+            <li key={friend}>
+              <button
+                type="button"
+                onClick={() => add(friend)}
+                className="flex h-11 items-center gap-1 rounded-full border border-stone-300 px-4 text-base text-stone-800 hover:bg-stone-100"
+              >
+                <Plus aria-hidden className="h-4 w-4 text-stone-500" />
+                {friend}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {participants.length > 0 && (
         <ul className="mt-4 divide-y divide-stone-200 border-y border-stone-200">

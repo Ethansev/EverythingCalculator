@@ -124,6 +124,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
       {currentStep === "participants" && (
         <ParticipantManager
           participants={draft.participants}
+          savedFriends={account.status === "signedIn" ? account.me.friends : []}
           onParticipantsChange={draft.changeParticipants}
         />
       )}
