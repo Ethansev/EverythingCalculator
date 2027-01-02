@@ -2,7 +2,7 @@ import type { Person } from "@/types/meal";
 
 const labelClass = "block text-xs text-stone-500 mb-1";
 const inputClass =
-  "w-full border border-stone-300 bg-white text-stone-800 rounded px-3 py-2 text-base";
+  "h-11 w-full min-w-0 appearance-none border border-stone-300 bg-white text-stone-800 rounded px-3 text-base";
 
 export function CheckDetailsFields({
   title,
@@ -28,8 +28,8 @@ export function CheckDetailsFields({
   const payerName = participants.find((p) => p.id === paidBy)?.name ?? null;
   return (
     <div className="space-y-3">
-      <div className="flex gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="min-w-0 sm:flex-1">
           <label htmlFor="check-title" className={labelClass}>
             Restaurant
           </label>
@@ -42,7 +42,7 @@ export function CheckDetailsFields({
             placeholder="Dinner"
           />
         </div>
-        <div>
+        <div className="sm:w-40 sm:shrink-0">
           <label htmlFor="check-date" className={labelClass}>
             Date
           </label>
@@ -51,7 +51,7 @@ export function CheckDetailsFields({
             type="date"
             value={date ?? ""}
             onChange={(e) => onDateChange(e.target.value === "" ? null : e.target.value)}
-            className={inputClass}
+            className={`${inputClass} flex items-center [&::-webkit-date-and-time-value]:text-left`}
           />
         </div>
       </div>
