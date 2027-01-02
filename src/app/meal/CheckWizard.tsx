@@ -63,7 +63,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
     createCheckSaver(checkApi, { saved: restored?.saved ?? null, onCreated: setSaved })
   );
 
-  const { participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource, leftOff } = draft;
+  const { participants, items, charges, scans, title, date, paidBy, note, venmoHandle, paySource, leftOff } = draft;
   const snapshot = useMemo<DraftSnapshot>(
     () => ({
       people: participants,
@@ -73,6 +73,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
       title,
       date,
       paidBy,
+      note,
       venmoHandle,
       paySource,
       leftOff,
@@ -81,7 +82,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
       start,
       saved,
     }),
-    [participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource, leftOff, stepIndex, maxStepReached, start, saved]
+    [participants, items, charges, scans, title, date, paidBy, note, venmoHandle, paySource, leftOff, stepIndex, maxStepReached, start, saved]
   );
   useEffect(() => saveDraft(snapshot), [snapshot]);
   const phones = useMemo(() => phonesByPerson(participants, friends), [participants, friends]);
@@ -163,6 +164,8 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
             onTitleChange={draft.setTitle}
             date={draft.date}
             onDateChange={draft.setDate}
+            note={draft.note}
+            onNoteChange={draft.setNote}
             participants={draft.participants}
             paidBy={draft.paidBy}
             onPaidByChange={draft.setPaidBy}

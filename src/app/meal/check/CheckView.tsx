@@ -25,6 +25,7 @@ export function checkMetadata({ check, personId }: Props): Metadata {
     amount: view.breakdown.total,
     title: check.title,
     date: check.data.date ?? null,
+    note: check.data.note ?? null,
     payerName: view.payer?.name ?? null,
   });
   return {
@@ -43,6 +44,7 @@ export function CheckView({ check, personId, links }: Props & { links: CheckLink
     <PersonReceipt
       title={check.title}
       date={check.data.date ?? null}
+      note={check.data.note ?? null}
       view={view}
       paymentMethods={check.paymentMethods}
       fullCheckHref={links.full}

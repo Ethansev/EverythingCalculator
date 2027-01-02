@@ -13,12 +13,14 @@ import { useCopyFeedback } from "./useCopyFeedback";
 export function PersonReceipt({
   title,
   date,
+  note,
   view,
   paymentMethods,
   fullCheckHref,
 }: {
   title: string;
   date: string | null;
+  note: string | null;
   view: PersonView;
   paymentMethods: PaymentMethod[];
   fullCheckHref: string;
@@ -42,6 +44,7 @@ export function PersonReceipt({
         {date !== null && (
           <p className="text-sm text-stone-500">{formatCheckDate(date)}</p>
         )}
+        {note !== null && <p className="mt-3 text-base text-stone-700">{note}</p>}
 
         <div className="mt-8">
           <p className="text-base text-stone-600">{headline}</p>

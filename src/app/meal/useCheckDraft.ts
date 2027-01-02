@@ -1,6 +1,7 @@
 import { useMemo, useReducer, useState } from "react";
 import type { Charge, Person, ReceiptItem } from "@/types/meal";
 import { toIsoDate } from "@/utils/meal/checkDate";
+import { cleanNote } from "@/utils/meal/checkData";
 import type { SharedCheck } from "@/utils/meal/checkWire";
 import { scannedItemsToReceiptItems } from "@/utils/meal/receiptScan";
 import type { ScannedReceipt } from "@/utils/meal/receiptScan";
@@ -28,6 +29,7 @@ export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
     restored === null ? toIsoDate(new Date()) : restored.date
   );
   const [paidBy, setPaidBy] = useState<string | null>(restored?.paidBy ?? null);
+  const [note, setNote] = useState(restored?.note ?? "");
   const [venmoHandle, setVenmoHandle] = useState(restored?.venmoHandle ?? "");
   const [paySource, setPaySource] = useState<PaySource>(restored?.paySource ?? "auto");
   const [leftOff, setLeftOff] = useState<string[]>(restored?.leftOff ?? []);
@@ -38,6 +40,7 @@ export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
     [payerName, venmoHandle, paySource, leftOff, me]
   );
 
+  const sentNote = cleanNote(note);
   const sharedCheck = useMemo<SharedCheck>(
     () => ({
       title: title.trim().slice(0, MAX_TITLE_LENGTH) || DEFAULT_TITLE,
@@ -48,9 +51,10 @@ export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
         charges,
         ...(date !== null ? { date } : {}),
         ...(paidBy !== null ? { paidBy } : {}),
+        ...(sentNote !== undefined ? { note: sentNote } : {}),
       },
     }),
-    [title, payment, participants, items, charges, date, paidBy]
+    [title, payment, participants, items, charges, date, paidBy, sentNote]
   );
 
   const addScan = (id: string, scan: ScannedReceipt) => {
@@ -94,6 +98,8 @@ export function useCheckDraft(me: Me | null, restored: DraftSnapshot | null) {
     setTitle,
     date,
     setDate,
+    note,
+    setNote,
     paidBy,
     setPaidBy: (personId: string | null) => {
       setPaidBy(personId);

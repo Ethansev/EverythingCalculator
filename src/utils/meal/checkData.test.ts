@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCheckData } from "./checkData";
+import { cleanNote, parseCheckData } from "./checkData";
 
 const valid = {
   people: [{ id: "a", name: "Alice", color: "#3B82F6" }],
@@ -19,6 +19,7 @@ describe("parseCheckData", () => {
       charges: [{ ...valid.charges[0], appliesTo: ["a"] }],
       date: "2026-12-31",
       paidBy: "a",
+      note: "Thanks for coming!",
     };
     expect(parseCheckData(withExtras)).toEqual(withExtras);
   });
@@ -61,7 +62,20 @@ describe("parseCheckData", () => {
     },
     { name: "a date that is not a calendar day", payload: { ...valid, date: "2026-02-30" } },
     { name: "a payer that is not an id", payload: { ...valid, paidBy: 7 } },
+    { name: "a note that is not text", payload: { ...valid, note: 7 } },
+    { name: "an empty note", payload: { ...valid, note: "  " } },
+    { name: "a note past the length limit", payload: { ...valid, note: "a".repeat(201) } },
   ])("rejects $name", ({ payload }) => {
     expect(parseCheckData(payload)).toBeNull();
+  });
+});
+
+describe("cleanNote", () => {
+  it.each([
+    { name: "a note is trimmed", typed: "  Thanks for coming!  ", expected: "Thanks for coming!" },
+    { name: "nothing typed is no note", typed: "   ", expected: undefined },
+    { name: "a long note is cut at the limit", typed: "a".repeat(250), expected: "a".repeat(200) },
+  ])("$name", ({ typed, expected }) => {
+    expect(cleanNote(typed)).toBe(expected);
   });
 });

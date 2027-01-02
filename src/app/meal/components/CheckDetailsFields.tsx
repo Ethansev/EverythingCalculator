@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Person } from "@/types/meal";
+import { MAX_NOTE_LENGTH } from "@/utils/meal/checkData";
 import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import type { PayerPayment, PaySource } from "../payerPayment";
 
@@ -13,6 +14,8 @@ export function CheckDetailsFields({
   onTitleChange,
   date,
   onDateChange,
+  note,
+  onNoteChange,
   participants,
   paidBy,
   onPaidByChange,
@@ -27,6 +30,8 @@ export function CheckDetailsFields({
   onTitleChange: (title: string) => void;
   date: string | null;
   onDateChange: (date: string | null) => void;
+  note: string;
+  onNoteChange: (note: string) => void;
   participants: Person[];
   paidBy: string | null;
   onPaidByChange: (personId: string | null) => void;
@@ -149,6 +154,20 @@ export function CheckDetailsFields({
           )}
         </div>
       )}
+      <div>
+        <label htmlFor="check-note" className={labelClass}>
+          Note (optional)
+        </label>
+        <textarea
+          id="check-note"
+          value={note}
+          onChange={(e) => onNoteChange(e.target.value)}
+          maxLength={MAX_NOTE_LENGTH}
+          rows={2}
+          placeholder="Thanks for coming!"
+          className="w-full min-w-0 resize-none appearance-none rounded border border-stone-300 bg-white px-3 py-2 text-base text-stone-800"
+        />
+      </div>
     </div>
   );
 }
