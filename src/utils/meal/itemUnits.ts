@@ -65,3 +65,18 @@ export function withQuantity(item: ReceiptItem, quantity: number): ReceiptItem {
   const resized: ReceiptItem = { ...item, quantity: next > 1 ? next : undefined }
   return withUnits(resized, item.assignedTo, (personId) => unitsOf(resized, personId))
 }
+
+export function sharedEvenlyBy(item: ReceiptItem, personIds: string[]): boolean {
+  if (personIds.length === 0 || item.exactSplits !== undefined) return false
+  if (item.assignedTo.length !== personIds.length) return false
+  return personIds.every((personId) => unitsOf(item, personId) === 1)
+}
+
+export function tapEveryone(item: ReceiptItem, personIds: string[]): ReceiptItem {
+  return {
+    ...item,
+    assignedTo: sharedEvenlyBy(item, personIds) ? [] : personIds,
+    units: undefined,
+    exactSplits: undefined,
+  }
+}
