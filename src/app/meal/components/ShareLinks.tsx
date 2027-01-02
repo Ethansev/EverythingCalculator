@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check as CheckIcon, Send, Share2 } from "lucide-react";
+import { Check as CheckIcon, MessageSquare, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { smsLink } from "@/utils/friends/phone";
 import type { SharedCheck } from "@/utils/meal/checkWire";
 import { formatCurrency } from "@/utils/meal/formatCurrency";
 import { groupShareMessage, personShareMessage } from "@/utils/meal/personShare";
@@ -10,7 +11,15 @@ import { calculateSplit } from "@/utils/meal/splitCalculations";
 import type { SaveCheck } from "../checkSaver";
 import { useCheckLinks } from "./useCheckLinks";
 
-export function ShareLinks({ check, saveCheck }: { check: SharedCheck; saveCheck: SaveCheck }) {
+export function ShareLinks({
+  check,
+  saveCheck,
+  phones,
+}: {
+  check: SharedCheck;
+  saveCheck: SaveCheck;
+  phones: Record<string, string>;
+}) {
   const links = useCheckLinks(check, saveCheck);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const { title, data } = check;
@@ -53,6 +62,17 @@ export function ShareLinks({ check, saveCheck }: { check: SharedCheck; saveCheck
               </span>
               {isPayer ? (
                 <span aria-hidden className="w-12" />
+              ) : links !== null && phones[person.id] !== undefined ? (
+                <a
+                  href={smsLink(
+                    phones[person.id],
+                    `${text} ${window.location.origin}${links.person(String(index + 1))}`
+                  )}
+                  aria-label={`Text ${person.name} their share`}
+                  className="flex h-11 w-12 items-center justify-center rounded-md bg-green-600 text-white hover:bg-green-500"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                </a>
               ) : (
                 <Button
                   aria-label={`Send ${person.name} their share`}

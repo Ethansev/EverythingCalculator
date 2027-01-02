@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { phonesByPerson } from "@/utils/friends/friendNames";
+import type { Friend } from "@/utils/friends/friendNames";
 import { useMe } from "../account/useMe";
 import { Button } from "@/components/ui/button";
 import { CheckDetailsFields } from "./components/CheckDetailsFields";
@@ -30,6 +32,8 @@ const STEPS: { id: MealFlowStep; title: string }[] = [
 ];
 const STEP_TITLES = STEPS.map((step) => step.title);
 
+const NO_FRIENDS: Friend[] = [];
+
 const SAVED_METHODS_PROMPT = {
   loading: null,
   signedOut: "Sign in to use saved payment methods",
@@ -40,6 +44,7 @@ const SAVED_METHODS_PROMPT = {
 export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
   const [restored] = useState(loadDraft);
   const account = useMe();
+  const friends = account.status === "signedIn" ? account.me.friends : NO_FRIENDS;
   const draft = useCheckDraft(account.status === "signedIn" ? account.me : null, restored);
   const [stepIndex, setStepIndex] = useState(restored?.step ?? 0);
   const [maxStepReached, setMaxStepReached] = useState(restored?.furthestStep ?? 0);
@@ -79,6 +84,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
     [participants, items, charges, scans, title, date, paidBy, venmoHandle, paySource, leftOff, stepIndex, maxStepReached, start, saved]
   );
   useEffect(() => saveDraft(snapshot), [snapshot]);
+  const phones = useMemo(() => phonesByPerson(participants, friends), [participants, friends]);
   const hasContent = participants.length > 0 || items.length > 0 || receipts.photos.length > 0;
   const currentStep = STEPS[stepIndex].id;
 
@@ -125,7 +131,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
       {currentStep === "participants" && (
         <ParticipantManager
           participants={draft.participants}
-          savedFriends={account.status === "signedIn" ? account.me.friends : []}
+          savedFriends={friends}
           onParticipantsChange={draft.changeParticipants}
         />
       )}
@@ -167,7 +173,7 @@ export function CheckWizard({ onStartOver }: { onStartOver: () => void }) {
             onTogglePaymentMethod={draft.togglePaymentMethod}
             savedMethodsPrompt={SAVED_METHODS_PROMPT[account.status]}
           />
-          <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} />
+          <ShareLinks check={draft.sharedCheck} saveCheck={saveCheck} phones={phones} />
         </div>
       )}
     </>

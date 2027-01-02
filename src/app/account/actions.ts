@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { currentUser, signIn, signOut } from "@/auth";
-import { addFriend, removeFriend } from "@/db/friends";
+import { removeFriend, saveFriend } from "@/db/friends";
 import { addPaymentMethod, removePaymentMethod } from "@/db/paymentMethods";
 import { MAX_FRIENDS, cleanFriendName } from "@/utils/friends/friendNames";
+import { parsePhone } from "@/utils/friends/phone";
 import { MAX_PAYMENT_METHODS, PAYMENT_KINDS, isPaymentKind, normalizePaymentMethod } from "@/utils/payments/paymentMethods";
 
 export type AddPaymentState = { error: string } | null;
@@ -52,7 +53,9 @@ export async function addFriendAction(_previous: AddFriendState, form: FormData)
   if (user === null) return { error: "Sign in again to save this." };
   const name = cleanFriendName(form.get("name"));
   if (name === null) return { error: "Enter a name of up to 40 characters." };
-  if ((await addFriend(user.id, name)) === "full") {
+  const parsed = parsePhone(form.get("phone"));
+  if (!parsed.ok) return { error: "That doesn't look like a phone number." };
+  if ((await saveFriend(user.id, { name, phone: parsed.phone })) === "full") {
     return { error: `You can save up to ${MAX_FRIENDS} friends. Remove one first.` };
   }
   revalidatePath("/account");

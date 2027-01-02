@@ -5,6 +5,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Person } from "@/types/meal";
 import { friendsToOffer } from "@/utils/friends/friendNames";
+import type { Friend } from "@/utils/friends/friendNames";
 
 const PARTICIPANT_COLORS = [
   "#3B82F6",
@@ -25,7 +26,7 @@ export function ParticipantManager({
   onParticipantsChange,
 }: {
   participants: Person[];
-  savedFriends: string[];
+  savedFriends: Friend[];
   onParticipantsChange: (participants: Person[]) => void;
 }) {
   const [name, setName] = useState("");
@@ -84,14 +85,14 @@ export function ParticipantManager({
       {offered.length > 0 && (
         <ul aria-label="Your friends" className="mt-3 flex flex-wrap gap-2">
           {offered.map((friend) => (
-            <li key={friend}>
+            <li key={friend.name}>
               <button
                 type="button"
-                onClick={() => add(friend)}
+                onClick={() => add(friend.name)}
                 className="flex h-11 items-center gap-1 rounded-full border border-stone-300 px-4 text-base text-stone-800 hover:bg-stone-100"
               >
                 <Plus aria-hidden className="h-4 w-4 text-stone-500" />
-                {friend}
+                {friend.name}
               </button>
             </li>
           ))}

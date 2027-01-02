@@ -3,6 +3,7 @@ import { currentUser, signInConfigured } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { listFriends } from "@/db/friends";
 import { listPaymentMethods } from "@/db/paymentMethods";
+import { formatPhone } from "@/utils/friends/phone";
 import { PAYMENT_KINDS } from "@/utils/payments/paymentMethods";
 import { AddFriend } from "./AddFriend";
 import { AddPaymentMethod } from "./AddPaymentMethod";
@@ -72,6 +73,9 @@ async function SignedIn({ user }: { user: { id: string; name: string | null; ema
           {friends.map((friend) => (
             <li key={friend.id} className="flex min-h-12 items-center gap-3 py-1">
               <span className="min-w-0 flex-1 truncate text-stone-900">{friend.name}</span>
+              {friend.phone !== null && (
+                <span className="shrink-0 text-sm tabular-nums text-stone-500">{formatPhone(friend.phone)}</span>
+              )}
               <form action={removeFriendAction}>
                 <input type="hidden" name="id" value={friend.id} />
                 <button
