@@ -1,18 +1,34 @@
 import { MAX_FRIENDS } from "@/utils/friends/friendNames";
+import type { LinkableFriend } from "@/utils/friends/friendLink";
 import type { Friend } from "@/utils/friends/friendNames";
 import type { Invite } from "@/utils/friends/invite";
+import { isPaymentKind } from "@/utils/payments/paymentMethods";
 import { db } from "./client";
 import { newInviteToken } from "./inviteToken";
 
-export type SavedFriend = Friend & { id: string; inviteToken: string; linked: boolean };
+export type SavedFriend = LinkableFriend & { id: string };
 
 export async function listFriends(userId: string): Promise<SavedFriend[]> {
   const rows = await db.friend.findMany({
     where: { userId },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, phone: true, inviteToken: true, linkedUserId: true },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      inviteToken: true,
+      linkedUser: {
+        select: { paymentMethods: { orderBy: { createdAt: "asc" }, select: { kind: true, handle: true } } },
+      },
+    },
   });
-  return rows.map(({ linkedUserId, ...friend }) => ({ ...friend, linked: linkedUserId !== null }));
+  return rows.map(({ inviteToken, linkedUser, ...friend }): SavedFriend => {
+    if (linkedUser === null) return { ...friend, link: { status: "open", inviteToken } };
+    const methods = linkedUser.paymentMethods.flatMap(({ kind, handle }) =>
+      isPaymentKind(kind) ? [{ kind, handle }] : []
+    );
+    return { ...friend, link: { status: "linked", methods } };
+  });
 }
 
 export type SaveFriendResult = "saved" | "full";

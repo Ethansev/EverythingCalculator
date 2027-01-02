@@ -10,6 +10,6 @@ export async function GET() {
   return Response.json({
     firstName: firstName(user.name),
     paymentMethods: methods.map(({ kind, handle }) => ({ kind, handle })),
-    friends: friends.map(({ name, phone }) => ({ name, phone })),
+    friends: friends.map(({ name, phone, link }) => ({ name, phone, link })),
   });
 }

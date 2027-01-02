@@ -16,8 +16,8 @@ function WhatLinkingShares({ owner, friendName }: { owner: string; friendName: s
         {owner} saved you as {friendName} on their friends list.
       </p>
       <p className={bodyClass}>
-        Linking lets {owner} see the payment methods you save, so they can pay you back when you cover the
-        bill. You can unlink from your account page.
+        Linking lets {owner} put the payment methods you save on checks you covered, so everyone on the
+        check can pay you back. You can unlink from your account page.
       </p>
     </>
   );
@@ -44,8 +44,8 @@ function InviteBody({ view, token }: { view: InviteView; token: string }) {
         <>
           <h1 className="text-lg font-semibold text-stone-900">Your invite for {view.friendName}</h1>
           <p className={bodyClass}>
-            Send this page&apos;s link to {view.friendName}. When they sign in and link, you&apos;ll see how to
-            pay them back.
+            Send this page&apos;s link to {view.friendName}. Once they sign in and link, their payment
+            methods fill in when they cover a check.
           </p>
           <Link href="/account" className="mt-6 inline-block text-sm text-stone-600 underline underline-offset-4">
             Back to your account
@@ -56,7 +56,9 @@ function InviteBody({ view, token }: { view: InviteView; token: string }) {
       return (
         <>
           <h1 className="text-lg font-semibold text-stone-900">You&apos;re linked with {view.owner}</h1>
-          <p className={bodyClass}>{view.owner} can see the payment methods you save.</p>
+          <p className={bodyClass}>
+            {view.owner} can put the payment methods you save on checks you covered.
+          </p>
           <Link href="/account" className="mt-6 inline-block text-sm text-stone-600 underline underline-offset-4">
             Add how people can pay you
           </Link>

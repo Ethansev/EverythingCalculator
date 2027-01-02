@@ -9,6 +9,14 @@ const saved = [
 ];
 const me: Me = { firstName: "Sample", paymentMethods: saved, friends: [] };
 const typedVenmo = [{ kind: "venmo", handle: "jo-pays" }];
+const joSaved = [{ kind: "venmo" as const, handle: "jo-friend" }];
+const meWithJo: Me = {
+  ...me,
+  friends: [
+    { name: "Jo", phone: null, link: { status: "linked", methods: joSaved } },
+    { name: "Sample", phone: null, link: { status: "linked", methods: joSaved } },
+  ],
+};
 
 describe("payerPayment", () => {
   it.each<{
@@ -19,6 +27,7 @@ describe("payerPayment", () => {
     source: "saved" | "typed";
     methods: unknown;
     canSwitch: boolean;
+    savedBelongsTo?: "me" | "payer";
   }>([
     {
       name: "uses the account's methods when the payer has the account's first name",
@@ -75,6 +84,56 @@ describe("payerPayment", () => {
       canSwitch: false,
     },
     {
+      name: "uses a linked friend's methods when that friend paid",
+      payerName: "jo",
+      paySource: "auto",
+      me: meWithJo,
+      source: "saved",
+      methods: joSaved,
+      canSwitch: true,
+      savedBelongsTo: "payer",
+    },
+    {
+      name: "keeps a linked friend's methods when saved methods are asked for",
+      payerName: "Jo",
+      paySource: "saved",
+      me: meWithJo,
+      source: "saved",
+      methods: joSaved,
+      canSwitch: true,
+      savedBelongsTo: "payer",
+    },
+    {
+      name: "uses the typed Venmo for a linked friend once asked to",
+      payerName: "Jo",
+      paySource: "typed",
+      me: meWithJo,
+      source: "typed",
+      methods: typedVenmo,
+      canSwitch: true,
+      savedBelongsTo: "payer",
+    },
+    {
+      name: "uses the account's own methods when a friend shares the account's first name",
+      payerName: "Sample",
+      paySource: "auto",
+      me: meWithJo,
+      source: "saved",
+      methods: saved,
+      canSwitch: true,
+      savedBelongsTo: "me",
+    },
+    {
+      name: "uses a linked friend's methods even when the account has none saved",
+      payerName: "Jo",
+      paySource: "auto",
+      me: { ...meWithJo, paymentMethods: [] },
+      source: "saved",
+      methods: joSaved,
+      canSwitch: true,
+      savedBelongsTo: "payer",
+    },
+    {
       name: "sends nothing while no payer is picked",
       payerName: null,
       paySource: "saved",
@@ -83,10 +142,10 @@ describe("payerPayment", () => {
       methods: [],
       canSwitch: false,
     },
-  ])("$name", ({ payerName, paySource, me: account, source, methods, canSwitch }) => {
+  ])("$name", ({ payerName, paySource, me: account, source, methods, canSwitch, savedBelongsTo = "me" }) => {
     expect(
       payerPayment({ payerName, typedVenmo: "@jo-pays", paySource, leftOff: [], me: account })
-    ).toMatchObject({ source, methods, canSwitch });
+    ).toMatchObject({ source, methods, canSwitch, savedBelongsTo });
   });
 
   it("offers every saved method as a choice and sends the ones left on", () => {

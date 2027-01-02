@@ -1,7 +1,7 @@
 export type CheckLinks = {
   group: string;
   full: string;
-  person: (personId: string) => string;
+  person: (personId: string, inviteToken?: string) => string;
   rememberPath: string | null;
 };
 
@@ -10,7 +10,8 @@ export const TOKEN_CHECK_PATH = "/meal/check";
 export const savedCheckLinks = (id: string): CheckLinks => ({
   group: `/c/${id}`,
   full: `/c/${id}?all=1`,
-  person: (personId) => `/c/${id}/${personId}`,
+  person: (personId, inviteToken) =>
+    inviteToken === undefined ? `/c/${id}/${personId}` : `/c/${id}/${personId}?f=${inviteToken}`,
   rememberPath: `/c/${id}`,
 });
 
