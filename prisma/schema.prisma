@@ -67,8 +67,6 @@ model Check {
   id          String   @id
   editToken   String
   title          String
-  /// Unused since paymentMethods; kept so no stored handle is lost.
-  venmoHandle    String?
   paymentMethods Json     @default("[]")
   data           Json
   createdAt   DateTime @default(now())
